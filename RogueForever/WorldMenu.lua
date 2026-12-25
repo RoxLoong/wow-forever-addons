@@ -8,8 +8,13 @@
 --   * 只在鼠标焦点是「世界」时生效（GetMouseFoci 为空或 WorldFrame）→ 点 UI 不会误触发。
 --   * 用按下→抬起的光标位移判断「点击 vs 拖动转镜头」。
 --   * 战斗中不弹（在战斗中弹菜单没有意义，也避免干扰）。
---   * 悬停光标（INTERACT_CURSOR）不在这里做：官方没有“按 unit 设悬停光标”的 API，
---     用 SetCursor 会被引擎每帧覆盖，轮询/重设都是不稳定 hack，已放弃（见 worlddiag）。
+--
+-- 悬停提示走**官方 Soft Target（软目标）系统**（引擎自带，零 Lua 轮询）：
+--   SoftTargetFriend = 3       任何输入方式都启用 soft friend 选择
+--   SoftTargetIconFriend = 1   在 soft friend 头顶显示图标（图标即该单位的鼠标光标图像）
+--   SoftTargetLowPriorityIcons = 1  普通指针这类低优先级图标也显示
+-- 引擎 10 次/秒自己挑选“鼠标指着的友好单位”（softfriend）并画图标；不像 SetCursor 那样会被覆盖。
+-- 开关时保存/恢复玩家原来的 CVar 值。
 local addonName, ns = ...
 
 -- 注意：文件加载时 SavedVariables 还没读进来（要到 ADDON_LOADED 才有），
@@ -120,15 +125,70 @@ local function OnMouseUp(_, button)
     OpenUnitMenu("mouseover")
 end
 
+-- ---------------------------------------------------------------------------
+-- 官方 Soft Target 悬停提示：用 CVar 打开引擎自带的 soft friend 图标。
+-- ---------------------------------------------------------------------------
+local SOFT_CVARS = {
+    { name = "SoftTargetFriend", value = "3" },
+    { name = "SoftTargetIconFriend", value = "1" },
+    { name = "SoftTargetLowPriorityIcons", value = "1" },
+}
+
+local function CvarGet(name)
+    if C_CVar and C_CVar.GetCVar then
+        local ok, v = pcall(C_CVar.GetCVar, name)
+        if ok then return v end
+    end
+    local ok2, v2 = pcall(GetCVar, name)
+    if ok2 then return v2 end
+    return nil
+end
+
+local function CvarSet(name, value)
+    if C_CVar and C_CVar.SetCVar then
+        return pcall(C_CVar.SetCVar, name, value)
+    end
+    return pcall(SetCVar, name, value)
+end
+
+-- 开：记下玩家原值（只记一次）→ 设成官方推荐值
+local function ApplyOfficialHover()
+    if not Enabled() then return end
+    RogueForeverDB.softTargetBackup = RogueForeverDB.softTargetBackup or {}
+    for _, c in ipairs(SOFT_CVARS) do
+        if RogueForeverDB.softTargetBackup[c.name] == nil then
+            RogueForeverDB.softTargetBackup[c.name] = CvarGet(c.name) or ""
+        end
+        CvarSet(c.name, c.value)
+    end
+    Log("info", "official soft-target hover enabled: SoftTargetFriend=3 SoftTargetIconFriend=1 SoftTargetLowPriorityIcons=1")
+end
+
+-- 关：恢复玩家原值
+local function RestoreOfficialHover()
+    local b = RogueForeverDB.softTargetBackup
+    if not b then return end
+    for _, c in ipairs(SOFT_CVARS) do
+        if b[c.name] ~= nil then CvarSet(c.name, b[c.name]) end
+    end
+    RogueForeverDB.softTargetBackup = nil
+    Log("info", "official soft-target hover restored")
+end
+
 f = CreateFrame("Frame")
 f:RegisterEvent("GLOBAL_MOUSE_DOWN")
 f:RegisterEvent("GLOBAL_MOUSE_UP")
-f:SetScript("OnEvent", function(_, event, button)
+f:RegisterEvent("ADDON_LOADED")
+f:SetScript("OnEvent", function(_, event, arg1, arg2)
     local ok, err
     if event == "GLOBAL_MOUSE_DOWN" then
-        ok, err = pcall(OnMouseDown, _, button)
+        ok, err = pcall(OnMouseDown, _, arg1)
     elseif event == "GLOBAL_MOUSE_UP" then
-        ok, err = pcall(OnMouseUp, _, button)
+        ok, err = pcall(OnMouseUp, _, arg1)
+    elseif event == "ADDON_LOADED" then
+        if arg1 == addonName then
+            ok, err = pcall(ApplyOfficialHover)
+        end
     end
     if not ok then Log("error", "WorldMenu event " .. tostring(event) .. ": " .. tostring(err)) end
 end)
@@ -136,6 +196,7 @@ end)
 -- 对外
 function RogueForever_ToggleWorldMenu()
     RogueForeverDB.worldMenu = not Enabled()
+    if Enabled() then ApplyOfficialHover() else RestoreOfficialHover() end
     print("|cff33ff99Rogue Forever|r 玩家 3D 模型右键菜单：" .. (Enabled() and "开" or "关"))
 end
 
@@ -156,4 +217,8 @@ function RogueForever_WorldDiag()
     print("  GetMouseFoci[1]:", tostring(first), " isWorld:", tostring(first == nil or first == WorldFrame))
     print("  UnitPopup_OpenMenu:", type(UnitPopup_OpenMenu), " InCombat:", tostring(InCombatLockdown()),
         " worldMenu:", tostring(RogueForeverDB.worldMenu), " enabled:", tostring(Enabled()))
+    print("  soft CVars: SoftTargetFriend=" .. tostring(CvarGet("SoftTargetFriend")) ..
+        " SoftTargetIconFriend=" .. tostring(CvarGet("SoftTargetIconFriend")) ..
+        " SoftTargetLowPriorityIcons=" .. tostring(CvarGet("SoftTargetLowPriorityIcons")) ..
+        " softfriend=" .. tostring(UnitName("softfriend")))
 end
