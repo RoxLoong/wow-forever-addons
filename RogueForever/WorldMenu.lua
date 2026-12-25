@@ -8,11 +8,8 @@
 --   * 只在鼠标焦点是「世界」时弹菜单（GetMouseFoci 为空或 WorldFrame）→ 点 UI 不会误触发。
 --   * 用按下→抬起的光标位移判断「点击 vs 拖动转镜头」。
 --   * 战斗中不弹（在战斗中弹菜单没有意义，也避免干扰）。
---   * 悬停齿轮光标（见下）：用 OnUpdate **每帧**重申 SetCursor("INTERACT_CURSOR") ——
---     引擎每帧都会把世界上的光标写回它自己的（Point），所以每帧重设才会“粘住”。
---     （The game sets its own cursor back whenever it changes it, so this sets it again
---       each frame —— LairWatch Cursor.lua 在 Forever 同类客户端上验证过。）
---     **不要**叠全屏透明 mouse-motion 层：那会抢走鼠标移动焦点，导致视角不能拖、左右键失灵。
+--   * 悬停齿轮光标已放弃：叠全屏透明 mouse-motion 层会让引擎把鼠标移动焦点交给该层，
+--     导致视角不能拖动、左右键失灵（实测）。引擎也没有按 unit 设悬停光标的 API。
 --
 -- 另外：清理旧版（eba8884）Soft Target 方案残留的 CVar —— 见 RestoreLegacySoftTargetCVars。
 local addonName, ns = ...
@@ -125,74 +122,6 @@ local function OnMouseUp(_, button)
 end
 
 -- ---------------------------------------------------------------------------
--- 悬停齿轮光标：鼠标指到「友好真实玩家」的 3D 模型上 → 光标变成可交互的齿轮
--- （INTERACT_CURSOR，跟指到可交互 NPC 一样的图标）；移开/进战斗/关开关时恢复。
---
--- 关键：引擎在鼠标悬停世界时，**每帧**都会把光标写回它自己的默认（普通指针），
--- 所以只在 UPDATE_MOUSEOVER_UNIT 里 SetCursor 一次会被立刻覆盖 —— 必须每帧重申
--- （LairWatch Cursor.lua 在 Forever 同类客户端上验证过；SurvivorUI 也每帧调）。
--- 注意：**不要**用全屏透明 mouse-motion 层去绕“锁光标”：那会抢走鼠标移动焦点，
--- 导致视角不能拖、左右键失灵（实测过，已回滚）。
--- ---------------------------------------------------------------------------
-local hoverActive = false   -- 上一帧我们有没有把光标设成齿轮（离开时要复位）
-
-local function HasBusyCursor()
-    if type(CursorHasItem) == "function" then
-        local ok, v = pcall(CursorHasItem)
-        if ok and v == true then return true end
-    end
-    if type(CursorHasSpell) == "function" then
-        local ok, v = pcall(CursorHasSpell)
-        if ok and v == true then return true end
-    end
-    if type(CursorHasMoney) == "function" then
-        local ok, v = pcall(CursorHasMoney)
-        if ok and v == true then return true end
-    end
-    if type(SpellIsTargeting) == "function" then
-        local ok, v = pcall(SpellIsTargeting)
-        if ok and v == true then return true end
-    end
-    return false
-end
-
--- 现在该不该把光标设成齿轮
-local function WantsHoverCursor()
-    if not Enabled() then return false end
-    if InCombatLockdown() then return false end
-    local okE, exists = pcall(UnitExists, "mouseover")
-    if not okE or exists ~= true then return false end
-    if not IsFriendlyPlayerUnit("mouseover") then return false end
-    if not OverWorld() then return false end
-    if type(IsMouselooking) == "function" then
-        local okL, looking = pcall(IsMouselooking)
-        if okL and looking == true then return false end   -- 转镜头时光标本来就隐藏
-    end
-    if HasBusyCursor() then return false end   -- 拿着物品/法术/金币、正在选目标：让游戏自己画
-    return true
-end
-
-local hoverErrLogged = false
-
-local function TickHoverCursor()
-    -- 整个判断包一层 pcall：战斗中单位信息可能是 secret 值，比较时可能报错 → 当“不需要”处理
-    local okW, want = pcall(WantsHoverCursor)
-    if okW and want then
-        if type(SetCursor) == "function" then
-            local ok, err = pcall(SetCursor, "INTERACT_CURSOR")
-            if not ok and not hoverErrLogged then
-                hoverErrLogged = true
-                Log("error", "WorldMenu SetCursor: " .. tostring(err))
-            end
-        end
-        hoverActive = true
-    elseif hoverActive then
-        hoverActive = false
-        if type(ResetCursor) == "function" then pcall(ResetCursor) end
-    end
-end
-
--- ---------------------------------------------------------------------------
 -- 清理旧版（eba8884）Soft Target 方案残留的 CVar。
 -- 旧版把 SoftTargetFriend=3 / SoftTargetIconFriend=1 / SoftTargetLowPriorityIcons=1
 -- 写进 config-cache.wtf（已落盘），并把这些键的原值存在 RogueForeverDB.softTargetBackup。
@@ -202,22 +131,27 @@ end
 local LEGACY_SOFT_CVARS = { "SoftTargetFriend", "SoftTargetIconFriend", "SoftTargetLowPriorityIcons" }
 
 local function CvarGet(name)
-    if C_CVar and C_CVar.GetCVar then
+    if C_CVar and type(C_CVar.GetCVar) == "function" then
         local ok, v = pcall(C_CVar.GetCVar, name)
-        if ok then return v end
+        if ok and v ~= nil then return v end
     end
-    local ok2, v2 = pcall(GetCVar, name)
-    if ok2 then return v2 end
+    if type(_G.GetCVar) == "function" then
+        local ok2, v2 = pcall(_G.GetCVar, name)
+        if ok2 and v2 ~= nil then return v2 end
+    end
     return nil
 end
 
 local function CvarSet(name, value)
-    if C_CVar and C_CVar.SetCVar then
+    if C_CVar and type(C_CVar.SetCVar) == "function" then
         local ok, r = pcall(C_CVar.SetCVar, name, value)
         if ok then return r end
     end
-    local ok2, r2 = pcall(SetCVar, name, value)
-    return ok2 and r2
+    if type(_G.SetCVar) == "function" then
+        local ok2, r2 = pcall(_G.SetCVar, name, value)
+        if ok2 then return r2 end
+    end
+    return false
 end
 
 local function RestoreLegacySoftTargetCVars()
@@ -236,18 +170,37 @@ local function RestoreLegacySoftTargetCVars()
 end
 
 -- 旧版（eba8884）遗留在角色级 config-cache.wtf 的 SoftTargetFriend=3：
--- 那个键会盖掉账号级的 0，所以光恢复账号级不够。这里在加载后无条件把
--- SoftTargetFriend 拉回 0（= 默认值 off）。只有两种情况下不做：
---   * 玩家自己把 SoftTargetFriend 设成了 1/2/3（原版功能，我们不动）；
---   * 我们已经写过一次（本次会话后来玩家又改，也不抢）。
-local softTargetFriendFixed = false
+-- 那个键会盖掉账号级的 0，所以光恢复账号级不够。这里把 SoftTargetFriend 拉回 0
+-- （= 默认值 off）。只有这些情况不做：玩家自己把 SoftTargetFriend 设成了 1/2
+-- （原版功能，我们不动），或本次会话已经处理过。
+-- ⚠️ 实际踩过的坑：ADDON_LOADED 时 C_CVar.GetCVar 还读不到值（返回 nil），
+-- 旧写法在这里读一次就把“已处理”标上 → 永远没触发。必须在 PLAYER_LOGIN 之后读
+-- （读不到就隔一会儿重试几次，直到读到为止）。
+local softTargetFixDone = false
 
-local function FixResidualSoftTarget()
-    if softTargetFriendFixed then return end
-    softTargetFriendFixed = true
-    if CvarGet("SoftTargetFriend") == "3" then
+local function TryFixResidualSoftTarget()
+    if softTargetFixDone then return end
+    local v = CvarGet("SoftTargetFriend")
+    if v == nil then return end   -- CVar 还读不到：稍后重试
+    softTargetFixDone = true
+    if v == "3" then
         CvarSet("SoftTargetFriend", "0")
-        Log("info", "WorldMenu: reset residual SoftTargetFriend=3 -> 0 (legacy SoftTarget scheme leftover)")
+        Log("info", "WorldMenu: reset residual SoftTargetFriend=3 -> 0 (legacy SoftTarget scheme leftover; now="
+            .. tostring(CvarGet("SoftTargetFriend")) .. ")")
+    end
+end
+
+local softTargetRetryScheduled = false
+
+local function ScheduleResidualFixRetries()
+    if softTargetRetryScheduled then return end
+    if type(C_Timer) ~= "table" or type(C_Timer.After) ~= "function" then return end
+    softTargetRetryScheduled = true
+    for _, delay in ipairs({ 1, 2, 4, 8 }) do
+        C_Timer.After(delay, function()
+            local ok, err = pcall(TryFixResidualSoftTarget)
+            if not ok then Log("error", "WorldMenu residual fix: " .. tostring(err)) end
+        end)
     end
 end
 
@@ -256,6 +209,8 @@ local f = CreateFrame("Frame")
 f:RegisterEvent("GLOBAL_MOUSE_DOWN")
 f:RegisterEvent("GLOBAL_MOUSE_UP")
 f:RegisterEvent("ADDON_LOADED")
+f:RegisterEvent("PLAYER_LOGIN")
+f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:SetScript("OnEvent", function(_, event, arg1)
     local ok, err
     if event == "GLOBAL_MOUSE_DOWN" then
@@ -264,37 +219,23 @@ f:SetScript("OnEvent", function(_, event, arg1)
         ok, err = pcall(OnMouseUp, _, arg1)
     elseif event == "ADDON_LOADED" then
         if arg1 == addonName then
-            ok, err = pcall(function()
-                RestoreLegacySoftTargetCVars()
-                FixResidualSoftTarget()
-            end)
+            ok, err = pcall(RestoreLegacySoftTargetCVars)
         else
             return   -- 别的插件的 ADDON_LOADED：不处理，直接返回（避免误报 error）
         end
+    elseif event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" then
+        ok, err = pcall(function()
+            TryFixResidualSoftTarget()
+            if not softTargetFixDone then ScheduleResidualFixRetries() end
+        end)
     end
     if not ok then Log("error", "WorldMenu event " .. tostring(event) .. ": " .. tostring(err)) end
-end)
-
--- 每帧重申悬停齿轮光标（见上：引擎每帧都会把世界上的光标写回默认）
--- 注意：不用 EnableMouse / 透明层 —— 这里只 SetCursor，不碰鼠标焦点/点击/移动。
-f:SetScript("OnUpdate", function()
-    local ok, err = pcall(TickHoverCursor)
-    if not ok then
-        if not hoverErrLogged then
-            hoverErrLogged = true
-            Log("error", "WorldMenu OnUpdate: " .. tostring(err))
-        end
-    end
 end)
 
 -- 对外
 function RogueForever_ToggleWorldMenu()
     RogueForeverDB.worldMenu = not Enabled()
-    if not Enabled() and hoverActive then
-        hoverActive = false
-        if type(ResetCursor) == "function" then pcall(ResetCursor) end
-    end
-    print("|cff33ff99Rogue Forever|r 玩家 3D 模型悬停光标/右键菜单：" .. (Enabled() and "开" or "关"))
+    print("|cff33ff99Rogue Forever|r 玩家 3D 模型右键菜单：" .. (Enabled() and "开" or "关"))
 end
 
 function RogueForever_WorldMenuState()
@@ -312,8 +253,9 @@ function RogueForever_WorldDiag()
         " isFriend:", tostring(UnitIsFriend("player", "mouseover")),
         " canAttack:", tostring(UnitCanAttack("player", "mouseover")))
     print("  GetMouseFoci[1]:", tostring(first), " isWorld:", tostring(first == nil or first == WorldFrame))
-    print("  hoverActive:", tostring(hoverActive), " wantsHover:", tostring(WantsHoverCursor()),
-        " busyCursor:", tostring(HasBusyCursor()))
+    print("  SoftTargetFriend:", tostring(CvarGet("SoftTargetFriend")),
+        " (应为 0；残留在角色级 config-cache 的 3 会导致“最近单位被自动软选中 + 脚下光圈”)",
+        " residualFixed:", tostring(softTargetFixDone))
     print("  UnitPopup_OpenMenu:", type(UnitPopup_OpenMenu), " InCombat:", tostring(InCombatLockdown()),
         " worldMenu:", tostring(RogueForeverDB.worldMenu), " enabled:", tostring(Enabled()))
 end
