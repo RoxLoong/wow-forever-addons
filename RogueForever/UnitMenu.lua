@@ -1,13 +1,14 @@
--- Rogue Forever - 目标姓名板右键菜单
--- 背景：我们把暴雪的 TargetFrame 藏了，挂在它身上的「右键目标 → 交易/组队/邀请…」菜单也没了。
--- 这里在「当前目标的姓名板」上盖一个透明安全按钮：
---   右键 = 暴雪的单位菜单（*type2 = "togglemenu"）
+-- Rogue Forever - 友好玩家姓名板右键菜单
+-- 背景：暴雪 TargetFrame 被藏了，挂它身上的「右键 → 交易/组队/邀请…」菜单也没了。
+-- 结论：**只给友好可交互的真实玩家**挂右键菜单（怪不需要；敌对右键在模型上本来就是攻击）。
+-- 做法：在「当前目标的姓名板」上盖一个透明安全按钮：
+--   右键 = 暴雪单位菜单（*type2 = "togglemenu"）
 --   左键 = 选中该单位（*type1 = "target"）
 --
 -- 安全按钮的注意事项（WoW 的“保护代码”限制）：
 --   * SetAttribute / RegisterForClicks 只能在脱战时做 → 登录时一次设好，永不改。
---   * Show/Hide 在战斗中对保护框体是受限的 → 我们**不 Hide/Show**，改为
---     “有目标：贴到目标姓名板 + alpha 1；无目标：移到屏幕外 + alpha 0”。
+--   * Show/Hide 在战斗中对保护框体受限 → 我们**不 Hide/Show**，改为
+--     “挂上：贴到姓名板 + alpha 1；卸下：移到屏幕外 + alpha 0”。
 --     SetParent / SetPoint / SetAlpha / SetFrameLevel 在战斗中都是允许的。
 local addonName, ns = ...
 
@@ -15,6 +16,20 @@ if RogueForeverDB.showUnitMenu == nil then RogueForeverDB.showUnitMenu = true en
 
 local btn
 local currentPlate
+
+-- 判断目标是不是「友好、真实玩家、可交互」：
+--   UnitIsPlayer  真实玩家（非 NPC）
+--   UnitIsFriend  友好
+--   not UnitCanAttack  打不到（不是 PvP 敌对）
+local function IsFriendlyPlayer()
+    local ok1, isPlayer = pcall(UnitIsPlayer, "target")
+    if not ok1 or isPlayer ~= true then return false end
+    local ok2, isFriend = pcall(UnitIsFriend, "player", "target")
+    if not ok2 or isFriend ~= true then return false end
+    local ok3, canAttack = pcall(UnitCanAttack, "player", "target")
+    if ok3 and canAttack == true then return false end   -- 敌对（PvP 可攻击）→ 不要菜单
+    return true
+end
 
 local function GetBtn()
     if not btn then
@@ -31,7 +46,7 @@ local function GetBtn()
     return btn
 end
 
--- 没有目标时：按钮移到屏幕外（不 Hide——Hide 在战斗中受限）
+-- 没有要挂的目标时：按钮移到屏幕外（不 Hide——Hide 在战斗中受限）
 local function Park()
     if not btn then return end
     local ok, err = pcall(function()
@@ -68,6 +83,8 @@ end
 
 local function Place()
     if not RogueForeverDB.showUnitMenu then Park() return end
+    -- 只给「友好、真实玩家」挂右键菜单
+    if not IsFriendlyPlayer() then Park() return end
     local finder = RogueForever_FindTargetPlate
     if not finder then return end
     local plate = finder()
@@ -82,6 +99,7 @@ f:RegisterEvent("PLAYER_TARGET_CHANGED")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:RegisterEvent("NAME_PLATE_UNIT_ADDED")
 f:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
+f:RegisterEvent("UNIT_FACTION")          -- 目标变友好/敌对时重算（如脱战/PvP 标志变化）
 f:SetScript("OnEvent", function(_, event)
     local ok, err = pcall(Place)
     if not ok then
@@ -98,9 +116,10 @@ end)
 function RogueForever_ToggleUnitMenu()
     RogueForeverDB.showUnitMenu = not RogueForeverDB.showUnitMenu
     Place()
-    print("|cff33ff99Rogue Forever|r 姓名板右键菜单：" .. (RogueForeverDB.showUnitMenu and "开" or "关"))
+    print("|cff33ff99Rogue Forever|r 友好玩家姓名板右键菜单：" .. (RogueForeverDB.showUnitMenu and "开" or "关"))
 end
 
 function RogueForever_UnitMenuState()
     return RogueForeverDB.showUnitMenu, currentPlate ~= nil
 end
+
