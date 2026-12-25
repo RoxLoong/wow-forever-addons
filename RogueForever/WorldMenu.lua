@@ -120,9 +120,26 @@ end
 -- ---------------------------------------------------------------------------
 -- 悬停光标：鼠标指到「友好真实玩家」的 3D 模型上时，把光标换成暴雪的「可交互」光标
 -- （跟指到可交互 NPC 上时一样，INTERACT_CURSOR）；移开/进战斗/关掉开关时恢复。
--- 用 UPDATE_MOUSEOVER_UNIT 事件（mouseover 单位变化时触发，进/出都会）。
+--
+-- 注意：游戏自己也会频繁刷新光标（引擎每帧/鼠标移动时把光标改回默认的「手」），
+-- 所以只在 UPDATE_MOUSEOVER_UNIT 里 SetCursor 一次会被立刻覆盖（表现就是“闪一下又变回去”）。
+-- 这里改为：悬停期间用 OnUpdate 每 0.05s 重新 SetCursor 一次；不悬停时恢复并停止。
+-- 若光标正拿着物品/法术/金币（拾取、拖拽、目标选择中），不覆盖游戏自己的光标。
 -- ---------------------------------------------------------------------------
 local hoverCursorSet = false
+local hoverTick = 0
+
+local function HasBusyCursor()
+    local ok1, item = pcall(function() return CursorHasItem and CursorHasItem() end)
+    if ok1 and item == true then return true end
+    local ok2, spell = pcall(function() return CursorHasSpell and CursorHasSpell() end)
+    if ok2 and spell == true then return true end
+    local ok3, money = pcall(function() return CursorHasMoney and CursorHasMoney() end)
+    if ok3 and money == true then return true end
+    local ok4, targeting = pcall(function() return SpellIsTargeting and SpellIsTargeting() end)
+    if ok4 and targeting == true then return true end
+    return false
+end
 
 local function SetInteractCursor()
     if type(SetCursor) ~= "function" then return end
@@ -145,11 +162,31 @@ local function WantsHoverCursor()
     return IsFriendlyPlayerUnit("mouseover")
 end
 
-local function ApplyHoverCursor()
+-- 每帧调用（节流 0.05s）：悬停期间持续重申 INTERACT_CURSOR，防止被游戏改回去
+local function TickHoverCursor(dt)
+    hoverTick = hoverTick + dt
+    if hoverTick < 0.05 then return end
+    hoverTick = 0
     local want = WantsHoverCursor()
-    if want and not hoverCursorSet then
-        SetInteractCursor()
-    elseif not want and hoverCursorSet then
+    if want then
+        if not HasBusyCursor() then
+            SetInteractCursor()
+        else
+            -- 有拾取/施法光标时让游戏自己画
+            hoverCursorSet = false
+        end
+    elseif hoverCursorSet then
+        ClearInteractCursor()
+    end
+end
+
+-- 对外：事件来时立即尝试一次（不用等下一帧）
+local function ApplyHoverCursor()
+    hoverTick = 0
+    local want = WantsHoverCursor()
+    if want then
+        if not HasBusyCursor() then SetInteractCursor() else hoverCursorSet = false end
+    elseif hoverCursorSet then
         ClearInteractCursor()
     end
 end
@@ -174,6 +211,10 @@ f:SetScript("OnEvent", function(_, event, button)
         ok, err = pcall(ApplyHoverCursor)
     end
     if not ok then Log("error", "WorldMenu event " .. tostring(event) .. ": " .. tostring(err)) end
+end)
+f:SetScript("OnUpdate", function(_, dt)
+    local ok, err = pcall(TickHoverCursor, dt)
+    if not ok then Log("error", "WorldMenu OnUpdate: " .. tostring(err)) end
 end)
 
 -- 对外
