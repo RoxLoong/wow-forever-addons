@@ -6,6 +6,7 @@
 local addonName, ns = ...
 
 local MAX = 300
+RogueForeverDB_Debug_BootFile = true
 
 RogueForeverDB.log = RogueForeverDB.log or {}
 -- 可选：/rf log echo 打开后，记日志的同时也在聊天框打印（默认关）

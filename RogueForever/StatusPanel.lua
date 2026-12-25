@@ -3,6 +3,8 @@
 -- 面板只做"看状态"，不做任何常驻显示。
 local addonName, ns = ...
 
+if RogueForever_Log then RogueForever_Log("info", "StatusPanel.lua executing") end
+
 local PANEL_W, PANEL_H = 260, 190
 local panel
 

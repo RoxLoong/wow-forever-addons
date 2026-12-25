@@ -230,13 +230,16 @@ local function FindTargetPlate()
     return nil
 end
 
+local lastPlaceWhy
 local function Place(force)
     if not RogueForeverDB.showCombo then
+        if lastPlaceWhy ~= "combo-off" then lastPlaceWhy = "combo-off"; RogueForever_Log("debug", "CP place: combo off") end
         Detach()
         return
     end
     local plate = FindTargetPlate()
     if type(plate) ~= "table" then
+        if lastPlaceWhy ~= "no-plate" then lastPlaceWhy = "no-plate"; RogueForever_Log("debug", "CP place: no target plate") end
         Detach()
         return
     end
@@ -247,6 +250,7 @@ local function Place(force)
             Detach()
             return
         end
+        if lastPlaceWhy ~= "attached" then lastPlaceWhy = "attached"; RogueForever_Log("debug", "CP place: attached to " .. tostring(plate:GetName())) end
     end
     UpdateCount()
     pcall(function() r:Show() end)
@@ -337,6 +341,7 @@ function RogueForever_Probe()
 end
 
 RogueForever_Loaded = true
+if RogueForever_Log then RogueForever_Log("info", "ComboPoints loaded") end
 
 -- 供其它模块复用：当前目标姓名板 + 它的血条（UnitMenu.lua 用来挂右键按钮）
 RogueForever_FindTargetPlate = FindTargetPlate

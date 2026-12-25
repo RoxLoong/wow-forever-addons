@@ -14,6 +14,7 @@
 local addonName, ns = ...
 
 if RogueForeverDB.showUnitMenu == nil then RogueForeverDB.showUnitMenu = true end
+if RogueForever_Log then RogueForever_Log("info", "UnitMenu.lua executing") end
 
 local btn
 local currentPlate
