@@ -1,0 +1,2038 @@
+{
+ "class": {
+  "id": 7,
+  "name": "萨满祭司",
+  "slug": "shaman",
+  "color": "#0070dd",
+  "icon": "classicon_shaman"
+ },
+ "maxPoints": 51,
+ "pointsToLevel": [
+  0,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31,
+  32,
+  33,
+  34,
+  35,
+  36,
+  37,
+  38,
+  39,
+  40,
+  41,
+  42,
+  43,
+  44,
+  45,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60
+ ],
+ "trees": [
+  {
+   "id": 11326,
+   "name": "元素",
+   "slug": "elemental-combat",
+   "icon": "spell_nature_lightning",
+   "background": "/images/wow-forever/talents/shaman/elemental-combat.webp",
+   "talents": [
+    {
+     "id": 104773,
+     "name": "传导",
+     "tier": 0,
+     "column": 1,
+     "maxRank": 5,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_wispsplode",
+     "descriptions": [
+      "Shock、Lightning Bolt 和 Chain Lightning 法术的法力消耗降低 2%。",
+      "Shock、Lightning Bolt 和 Chain Lightning 法术的法力消耗降低 4%。",
+      "Shock、Lightning Bolt 和 Chain Lightning 法术的法力消耗降低 6%。",
+      "Shock、Lightning Bolt 和 Chain Lightning 法术的法力消耗降低 8%。",
+      "Shock、Lightning Bolt 和 Chain Lightning 法术的法力消耗降低 10%。"
+     ],
+     "template": {
+      "text": "Reduces the mana cost of your Shock, Lightning Bolt, and Chain Lightning spells by {0}%.",
+      "values": [
+       [
+        "2"
+       ],
+       [
+        "4"
+       ],
+       [
+        "6"
+       ],
+       [
+        "8"
+       ],
+       [
+        "10"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753",
+      "hotfix": "2026-11-02"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104772,
+     "name": "震荡",
+     "tier": 0,
+     "column": 2,
+     "maxRank": 5,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_earthshock",
+     "descriptions": [
+      "使 Lightning Bolt、Chain Lightning 和 Earth Shock 法术的伤害提高 1%。",
+      "使 Lightning Bolt、Chain Lightning 和 Earth Shock 法术的伤害提高 2%。",
+      "使 Lightning Bolt、Chain Lightning 和 Earth Shock 法术的伤害提高 3%。",
+      "使 Lightning Bolt、Chain Lightning 和 Earth Shock 法术的伤害提高 4%。",
+      "使 Lightning Bolt、Chain Lightning 和 Earth Shock 法术的伤害提高 5%。"
+     ],
+     "template": {
+      "text": "Increases the damage done by your Lightning Bolt, Chain Lightning, and Earth Shock spells by {0}%.",
+      "values": [
+       [
+        "1"
+       ],
+       [
+        "2"
+       ],
+       [
+        "3"
+       ],
+       [
+        "4"
+       ],
+       [
+        "5"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104769,
+     "name": "元素浩劫（Elemental Devastation）",
+     "tier": 1,
+     "column": 0,
+     "maxRank": 3,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_fire_elementaldevastation",
+     "descriptions": [
+      "你的直接伤害法术造成暴击后，你的近战攻击暴击几率提高 3%，持续 10 秒。",
+      "你的直接伤害法术造成暴击后，你的近战攻击暴击几率提高 6%，持续 10 秒。",
+      "你的直接伤害法术造成暴击后，你的近战攻击暴击几率提高 9%，持续 10 秒。"
+     ],
+     "template": {
+      "text": "Your Critical Strikes with direct damage spells increase your chance to get a Critical Strike with melee attacks by {0}% for 10 sec.",
+      "values": [
+       [
+        "3"
+       ],
+       [
+        "6"
+       ],
+       [
+        "9"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104767,
+     "name": "回响",
+     "tier": 1,
+     "column": 1,
+     "maxRank": 5,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_frost_frostward",
+     "descriptions": [
+      "使 Shock 法术的冷却时间缩短 0.2 秒。",
+      "使 Shock 法术的冷却时间缩短 0.4 秒。",
+      "使 Shock 法术的冷却时间缩短 0.6 秒。",
+      "使 Shock 法术的冷却时间缩短 0.8 秒。",
+      "使 Shock 法术的冷却时间缩短 1.0 秒。"
+     ],
+     "template": {
+      "text": "Reduces the cooldown of your Shock spells by {0} sec.",
+      "values": [
+       [
+        "0.2"
+       ],
+       [
+        "0.4"
+       ],
+       [
+        "0.6"
+       ],
+       [
+        "0.8"
+       ],
+       [
+        "1.0"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104765,
+     "name": "元素迅捷（Elemental Alacrity）",
+     "tier": 1,
+     "column": 2,
+     "maxRank": 3,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_lightning_lightningbolt01",
+     "descriptions": [
+      "Lightning Bolt 和 Chain Lightning 法术的施法时间缩短 0.17 秒。",
+      "Lightning Bolt 和 Chain Lightning 法术的施法时间缩短 0.33 秒。",
+      "Lightning Bolt 和 Chain Lightning 法术的施法时间缩短 0.50 秒。"
+     ],
+     "template": {
+      "text": "Reduces the cast time of your Lightning Bolt and Chain Lightning spells by {0} sec.",
+      "values": [
+       [
+        "0.17"
+       ],
+       [
+        "0.33"
+       ],
+       [
+        "0.50"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753",
+      "hotfix": "2026-11-02"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104770,
+     "name": "烈焰召唤（Call of Flame）",
+     "tier": 1,
+     "column": 3,
+     "maxRank": 3,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_fire_immolation",
+     "descriptions": [
+      "Fire 图腾以及 Flame Shock 和 Fire Nova 法术造成的伤害提高 5%；Flame Shock 的持续时间延长 3 秒。",
+      "Fire 图腾以及 Flame Shock 和 Fire Nova 法术造成的伤害提高 10%；Flame Shock 的持续时间延长 6 秒。",
+      "Fire 图腾以及 Flame Shock 和 Fire Nova 法术造成的伤害提高 15%；Flame Shock 的持续时间延长 9 秒。"
+     ],
+     "template": {
+      "text": "Increases the damage done by your Fire Totems and by your Flame Shock and Fire Nova spells by {0}%, as well as increases the duration of your Flame Shock spell by {1} sec.",
+      "values": [
+       [
+        "5",
+        "3"
+       ],
+       [
+        "10",
+        "6"
+       ],
+       [
+        "15",
+        "9"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753",
+      "hotfix": "2026-11-02"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104768,
+     "name": "元素集中（Elemental Focus）",
+     "tier": 2,
+     "column": 0,
+     "maxRank": 1,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_shadow_manaburn",
+     "descriptions": [
+      "施放任意 Fire、Frost 或 Nature 伤害法术后，你有 10% 的几率进入 Clearcasting 状态。该状态会使你的下一个伤害法术不消耗法力。"
+     ],
+     "template": {
+      "text": "Gives you a 10% chance to enter a Clearcasting state after casting any Fire, Frost, or Nature damage spell. The Clearcasting state reduces the mana cost of your next damage spell by 100%.",
+      "values": [
+       []
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104771,
+     "name": "元素防护（Elemental Warding）",
+     "tier": 2,
+     "column": 1,
+     "maxRank": 3,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_spiritarmor",
+     "descriptions": [
+      "使 Fire、Frost 和 Nature 效果造成的伤害降低 3%。",
+      "使 Fire、Frost 和 Nature 效果造成的伤害降低 7%。",
+      "使 Fire、Frost 和 Nature 效果造成的伤害降低 10%。"
+     ],
+     "template": {
+      "text": "Reduces damage taken from Fire, Frost, and Nature effects by {0}%.",
+      "values": [
+       [
+        "3"
+       ],
+       [
+        "7"
+       ],
+       [
+        "10"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 1078039769,
+     "name": "烈火试炼（Trial by Fire）",
+     "tier": 3,
+     "column": 0,
+     "maxRank": 2,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_fire_sealoffire",
+     "descriptions": [
+      "Fire Nova 造成的伤害提高 10%，冷却时间缩短 2 秒；Magma Totem 的持续时间延长 10 秒。",
+      "Fire Nova 造成的伤害提高 20%，冷却时间缩短 4 秒；Magma Totem 的持续时间延长 20 秒。"
+     ],
+     "template": {
+      "text": "Increases the damage done by your Fire Nova spell by {0}% and reduces its cooldown by {1} sec, and increases the duration of your Magma Totem by {2} sec.",
+      "values": [
+       [
+        "10",
+        "2",
+        "10"
+       ],
+       [
+        "20",
+        "4",
+        "20"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104763,
+     "name": "风暴之眼（Eye of the Storm）",
+     "tier": 3,
+     "column": 1,
+     "maxRank": 3,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_eyeofthestorm",
+     "descriptions": [
+      "受到伤害时，Lightning Bolt 和 Chain Lightning 有 23% 的几率不会损失施法时间。",
+      "受到伤害时，Lightning Bolt 和 Chain Lightning 有 47% 的几率不会损失施法时间。",
+      "受到伤害时，Lightning Bolt 和 Chain Lightning 有 70% 的几率不会损失施法时间。"
+     ],
+     "template": {
+      "text": "Gives your Lightning Bolt and Chain Lightning spells a {0}% chance to not lose casting time when you take damage.",
+      "values": [
+       [
+        "23"
+       ],
+       [
+        "47"
+       ],
+       [
+        "70"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753",
+      "hotfix": "2026-11-02"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104760,
+     "name": "地缚（Earthbound）",
+     "tier": 3,
+     "column": 3,
+     "maxRank": 1,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_stranglevines",
+     "descriptions": [
+      "Earthbind Totem 放置后会使附近敌人无法移动 5 秒。"
+     ],
+     "template": {
+      "text": "Your Earthbind Totem Immobilizes nearby targets for 5 sec when cast.",
+      "values": [
+       []
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104761,
+     "name": "元素射程（Elemental Reach）",
+     "tier": 4,
+     "column": 0,
+     "maxRank": 2,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_stormreach",
+     "descriptions": [
+      "Lightning Bolt、Chain Lightning 和 Fire Nova 法术的射程延长 3 码。",
+      "Lightning Bolt、Chain Lightning 和 Fire Nova 法术的射程延长 6 码。"
+     ],
+     "template": {
+      "text": "Increases the range of your Lightning Bolt, Chain Lightning, and Fire Nova spells by {0} yards.",
+      "values": [
+       [
+        "3"
+       ],
+       [
+        "6"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753",
+      "hotfix": "2026-11-02"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104762,
+     "name": "雷霆召唤（Call of Thunder）",
+     "tier": 4,
+     "column": 1,
+     "maxRank": 1,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_callstorm",
+     "descriptions": [
+      "Lightning Bolt 和 Chain Lightning 的暴击几率提高 5%。"
+     ],
+     "template": {
+      "text": "Increases critical strike chance of Lightning Bolt and Chain Lightning by 5%.",
+      "values": [
+       []
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753",
+      "hotfix": "2026-11-02"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104759,
+     "name": "闪电超载（Lightning Overload）",
+     "tier": 4,
+     "column": 2,
+     "maxRank": 3,
+     "passive": true,
+     "header": [],
+     "prereq": {
+      "id": 104765,
+      "rank": 3
+     },
+     "icon": "spell_nature_lightningoverload",
+     "descriptions": [
+      "Lightning Bolt 和 Chain Lightning 法术各有 10% 的几率免费对同一目标施放第二个同类法术，造成一半伤害且不产生仇恨值。",
+      "Lightning Bolt 和 Chain Lightning 法术各有 20% 的几率免费对同一目标施放第二个同类法术，造成一半伤害且不产生仇恨值。",
+      "Lightning Bolt 和 Chain Lightning 法术各有 30% 的几率免费对同一目标施放第二个同类法术，造成一半伤害且不产生仇恨值。"
+     ],
+     "template": {
+      "text": "Gives your Lightning Bolt and Chain Lightning spells a {0}% chance to cast a second, similar spell on the same target at no additional cost that causes half damage and no threat.",
+      "values": [
+       [
+        "10"
+       ],
+       [
+        "20"
+       ],
+       [
+        "30"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753",
+      "hotfix": "2026-11-02"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104766,
+     "name": "元素之怒（Elemental Fury）",
+     "tier": 5,
+     "column": 2,
+     "maxRank": 5,
+     "passive": true,
+     "header": [],
+     "prereq": {
+      "id": 104759,
+      "rank": 3
+     },
+     "icon": "spell_fire_volcano",
+     "descriptions": [
+      "使 Searing 和 Magma 图腾以及你的 Fire、Frost 和 Nature 法术的暴击伤害加成提高 20%。",
+      "使 Searing 和 Magma 图腾以及你的 Fire、Frost 和 Nature 法术的暴击伤害加成提高 40%。",
+      "使 Searing 和 Magma 图腾以及你的 Fire、Frost 和 Nature 法术的暴击伤害加成提高 60%。",
+      "使 Searing 和 Magma 图腾以及你的 Fire、Frost 和 Nature 法术的暴击伤害加成提高 80%。",
+      "使 Searing 和 Magma 图腾以及你的 Fire、Frost 和 Nature 法术的暴击伤害加成提高 100%。"
+     ],
+     "template": {
+      "text": "Increases the critical strike damage bonus of your Searing and Magma Totems and your Fire, Frost, and Nature spells by {0}%.",
+      "values": [
+       [
+        "20"
+       ],
+       [
+        "40"
+       ],
+       [
+        "60"
+       ],
+       [
+        "80"
+       ],
+       [
+        "100"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 1093106039,
+     "name": "闪电掌握（Lightning Mastery）",
+     "tier": 6,
+     "column": 1,
+     "maxRank": 1,
+     "passive": false,
+     "header": [
+      [
+       "Instant",
+       "3 min cooldown"
+      ]
+     ],
+     "prereq": {
+      "id": 104762,
+      "rank": 1
+     },
+     "icon": "spell_nature_wispheal",
+     "descriptions": [
+      "掌控 Fire 与 Lightning，使 Lightning Bolt 的施法时间缩短 0.5 秒，并移除 Chain Lightning 的冷却时间。持续 15 秒。"
+     ],
+     "template": {
+      "text": "Gain mastery over Fire and Lightning, reducing the cast time of Lightning Bolt by 0.5 sec, and removing the cooldown from Chain Lightning. Lasts 15 sec.",
+      "values": [
+       []
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753",
+      "hotfix": "2026-11-02"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    }
+   ]
+  },
+  {
+   "id": 11363,
+   "name": "增强",
+   "slug": "enhancement",
+   "icon": "spell_nature_lightningshield",
+   "background": "/images/wow-forever/talents/shaman/enhancement.webp",
+   "talents": [
+    {
+     "id": 104757,
+     "name": "大地之握（Earth's Grasp）",
+     "tier": 0,
+     "column": 0,
+     "maxRank": 2,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_stoneclawtotem",
+     "descriptions": [
+      "使 Stoneclaw Totem 的生命值提高 25%，并使 Earthbind Totem 的作用范围扩大 10%。",
+      "使 Stoneclaw Totem 的生命值提高 50%，并使 Earthbind Totem 的作用范围扩大 20%。"
+     ],
+     "template": {
+      "text": "Increases the health of your Stoneclaw Totem by {0}% and the radius of your Earthbind Totem by {1}%.",
+      "values": [
+       [
+        "25",
+        "10"
+       ],
+       [
+        "50",
+        "20"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104753,
+     "name": "雷鸣猛击（Thundering Strikes）",
+     "tier": 0,
+     "column": 1,
+     "maxRank": 5,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "ability_thunderbolt",
+     "descriptions": [
+      "使所有法术和攻击的暴击几率提高 1%。",
+      "使所有法术和攻击的暴击几率提高 2%。",
+      "使所有法术和攻击的暴击几率提高 3%。",
+      "使所有法术和攻击的暴击几率提高 4%。",
+      "使所有法术和攻击的暴击几率提高 5%。"
+     ],
+     "template": {
+      "text": "Improves your chance to get a critical strike with all spells and attacks by {0}%.",
+      "values": [
+       [
+        "1"
+       ],
+       [
+        "2"
+       ],
+       [
+        "3"
+       ],
+       [
+        "4"
+       ],
+       [
+        "5"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104756,
+     "name": "先祖知识（Ancestral Knowledge）",
+     "tier": 0,
+     "column": 2,
+     "maxRank": 5,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_shadow_grimward",
+     "descriptions": [
+      "使你的智力提高 2%。",
+      "使你的智力提高 4%。",
+      "使你的智力提高 6%。",
+      "使你的智力提高 8%。",
+      "使你的智力提高 10%。"
+     ],
+     "template": {
+      "text": "Increases your Intellect by {0}%.",
+      "values": [
+       [
+        "2"
+       ],
+       [
+        "4"
+       ],
+       [
+        "6"
+       ],
+       [
+        "8"
+       ],
+       [
+        "10"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104754,
+     "name": "图腾守护（Guardian Totems）",
+     "tier": 1,
+     "column": 0,
+     "maxRank": 2,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_stoneskintotem",
+     "descriptions": [
+      "提高 Stoneskin Totem 和 Windwall Totem 的伤害减免 10%，并使 Grounding Totem 的冷却时间缩短 1 秒。",
+      "提高 Stoneskin Totem 和 Windwall Totem 的伤害减免 20%，并使 Grounding Totem 的冷却时间缩短 2 秒。"
+     ],
+     "template": {
+      "text": "Increases the amount of damage reduced by your Stoneskin Totem and Windwall Totem by {0}% and reduces the cooldown of your Grounding Totem by {1} sec.",
+      "values": [
+       [
+        "10",
+        "1"
+       ],
+       [
+        "20",
+        "2"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104755,
+     "name": "聪慧（Mental Dexterity）",
+     "tier": 1,
+     "column": 1,
+     "maxRank": 3,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_mentalquickness",
+     "descriptions": [
+      "使你的攻击强度提高相当于 Intellect 50% 的数值。",
+      "使你的攻击强度提高相当于 Intellect 100% 的数值。",
+      "使你的攻击强度提高相当于 Intellect 150% 的数值。"
+     ],
+     "template": {
+      "text": "Increases your Attack Power by an amount equal to {0}% of your Intellect.",
+      "values": [
+       [
+        "50"
+       ],
+       [
+        "100"
+       ],
+       [
+        "150"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753",
+      "hotfix": "2026-11-02"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104751,
+     "name": "强化闪电之盾（Improved Lightning Shield）",
+     "tier": 1,
+     "column": 3,
+     "maxRank": 3,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_lightningshield",
+     "descriptions": [
+      "Lightning Shield 球体造成的伤害提高 5%。",
+      "Lightning Shield 球体造成的伤害提高 10%。",
+      "Lightning Shield 球体造成的伤害提高 15%。"
+     ],
+     "template": {
+      "text": "Increases the damage done by your Lightning Shield orbs by {0}%.",
+      "values": [
+       [
+        "5"
+       ],
+       [
+        "10"
+       ],
+       [
+        "15"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104750,
+     "name": "元素武器（Elemental Weapons）",
+     "tier": 2,
+     "column": 0,
+     "maxRank": 3,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_fire_flametounge",
+     "descriptions": [
+      "使 Rockbiter Weapon 提供的攻击强度加成提高 7%，Windfury Weapon 效果提高 13%，Flametongue Weapon 和 Frostbrand Weapon 伤害提高 5%。",
+      "使 Rockbiter Weapon 提供的攻击强度加成提高 13%，Windfury Weapon 效果提高 27%，Flametongue Weapon 和 Frostbrand Weapon 伤害提高 10%。",
+      "使 Rockbiter Weapon 提供的攻击强度加成提高 20%，Windfury Weapon 效果提高 40%，Flametongue Weapon 和 Frostbrand Weapon 伤害提高 15%。"
+     ],
+     "template": {
+      "text": "Increases the melee attack power bonus of your Rockbiter Weapon by {0}%, your Windfury Weapon effect by {1}% and increases the damage caused by your Flametongue Weapon and Frostbrand Weapon by {2}%.",
+      "values": [
+       [
+        "7",
+        "13",
+        "5"
+       ],
+       [
+        "13",
+        "27",
+        "10"
+       ],
+       [
+        "20",
+        "40",
+        "15"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104749,
+     "name": "萨满专注（Shamanistic Focus）",
+     "tier": 2,
+     "column": 2,
+     "maxRank": 1,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_elementalabsorption",
+     "descriptions": [
+      "使 Shock 和 Lightning Shield 法术的法力消耗降低 45%。"
+     ],
+     "template": {
+      "text": "Reduces the mana cost of your Shock and Lightning Shield spells by 45%.",
+      "values": [
+       []
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104748,
+     "name": "预知",
+     "tier": 2,
+     "column": 3,
+     "maxRank": 3,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_mirrorimage",
+     "descriptions": [
+      "使闪避（dodge）几率额外提高 2%。",
+      "使闪避（dodge）几率额外提高 4%。",
+      "使闪避（dodge）几率额外提高 6%。"
+     ],
+     "template": {
+      "text": "Increases your chance to dodge by an additional {0}%.",
+      "values": [
+       [
+        "2"
+       ],
+       [
+        "4"
+       ],
+       [
+        "6"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104746,
+     "name": "坚韧",
+     "tier": 3,
+     "column": 0,
+     "maxRank": 5,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_holy_devotion",
+     "descriptions": [
+      "使你的 Stamina 提高 2%。",
+      "使你的 Stamina 提高 4%。",
+      "使你的 Stamina 提高 6%。",
+      "使你的 Stamina 提高 8%。",
+      "使你的 Stamina 提高 10%。"
+     ],
+     "template": {
+      "text": "Increases your Stamina by {0}%.",
+      "values": [
+       [
+        "2"
+       ],
+       [
+        "4"
+       ],
+       [
+        "6"
+       ],
+       [
+        "8"
+       ],
+       [
+        "10"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104747,
+     "name": "乱舞",
+     "tier": 3,
+     "column": 1,
+     "maxRank": 5,
+     "passive": true,
+     "header": [],
+     "prereq": {
+      "id": 104755,
+      "rank": 3
+     },
+     "icon": "ability_ghoulfrenzy",
+     "descriptions": [
+      "近战暴击后，你接下来的 3 次攻击速度提高 6%。",
+      "近战暴击后，你接下来的 3 次攻击速度提高 12%。",
+      "近战暴击后，你接下来的 3 次攻击速度提高 18%。",
+      "近战暴击后，你接下来的 3 次攻击速度提高 24%。",
+      "近战暴击后，你接下来的 3 次攻击速度提高 30%。"
+     ],
+     "template": {
+      "text": "Increases your attack speed by {0}% for your next 3 swings after dealing a melee critical strike.",
+      "values": [
+       [
+        "6"
+       ],
+       [
+        "12"
+       ],
+       [
+        "18"
+       ],
+       [
+        "24"
+       ],
+       [
+        "30"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753",
+      "hotfix": "2026-11-02"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104743,
+     "name": "风暴打击",
+     "tier": 3,
+     "column": 2,
+     "maxRank": 1,
+     "passive": false,
+     "header": [
+      [
+       "8% of base mana",
+       "Melee Range"
+      ],
+      [
+       "Instant",
+       "6 sec cooldown"
+      ]
+     ],
+     "prereq": null,
+     "icon": "ability_shaman_stormstrike",
+     "descriptions": [
+      "立即发动攻击，造成相当于标准化武器伤害 150% 的伤害；接下来 12 秒内，你对该目标施放的下一次 Lightning Bolt、Chain Lightning 或 Earth Shock 造成的伤害提高 20%。"
+     ],
+     "template": {
+      "text": "Instantly strike for 150% normalized weapon damage and increase the damage you deal to the target with your next Lightning Bolt, Chain Lightning, or Earth Shock spell by 20% for 12 sec.",
+      "values": [
+       []
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753",
+      "hotfix": "2026-11-02"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104752,
+     "name": "强化幽魂之狼（Improved Ghost Wolf）",
+     "tier": 3,
+     "column": 3,
+     "maxRank": 2,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_spiritwolf",
+     "descriptions": [
+      "使 Ghost Wolf 法术施法时间缩短 1.0 秒，并允许在建筑内使用 Ghost Wolf。",
+      "使 Ghost Wolf 法术施法时间缩短 3.0 秒，并允许在建筑内使用 Ghost Wolf。"
+     ],
+     "template": {
+      "text": "Reduces the cast time of your Ghost Wolf spell by {0} sec, and Ghost Wolf may be used indoors.",
+      "values": [
+       [
+        "1.0"
+       ],
+       [
+        "3.0"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753",
+      "hotfix": "2026-11-02"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104745,
+     "name": "灵魂武器（Spirit Weapons）",
+     "tier": 4,
+     "column": 0,
+     "maxRank": 1,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "ability_parry",
+     "descriptions": [
+      "使近战攻击有几率被招架；未激活 Rockbiter Weapon 时，你所有攻击产生的仇恨降低 30%，激活时则提高 30%。"
+     ],
+     "template": {
+      "text": "Gives a chance to parry enemy melee attacks, reduces all threat generated by your attacks by 30% while Rockbiter Weapon is not active, and increases all threat generated by 30% while Rockbiter Weapon is active.",
+      "values": [
+       []
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104744,
+     "name": "精神敏锐（Mental Quickness）",
+     "tier": 4,
+     "column": 1,
+     "maxRank": 2,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_sleep",
+     "descriptions": [
+      "你的法术伤害和治疗效果最高提高相当于智力 15% 的数值。",
+      "你的法术伤害和治疗效果最高提高相当于智力 30% 的数值。"
+     ],
+     "template": {
+      "text": "Increases your spell damage and healing by up to {0}% of your Intellect.",
+      "values": [
+       [
+        "15"
+       ],
+       [
+        "30"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104742,
+     "name": "强化风暴打击（Improved Stormstrike）",
+     "tier": 4,
+     "column": 2,
+     "maxRank": 2,
+     "passive": true,
+     "header": [],
+     "prereq": {
+      "id": 104743,
+      "rank": 1
+     },
+     "icon": "spell_shaman_improvedstormstrike",
+     "descriptions": [
+      "施放 Stormstrike 时，你有 50% 的几率在接下来 15 秒施法期间保留 50% 的法力恢复；每次闪避或招架时，Stormstrike 的冷却时间还有 50% 的几率重置。",
+      "施放 Stormstrike 时，你有 100% 的几率在接下来 15 秒施法期间保留 50% 的法力恢复；每次闪避或招架时，Stormstrike 的冷却时间还有 100% 的几率重置。"
+     ],
+     "template": {
+      "text": "When you Stormstrike, you have a {0}% chance to gain 50% mana regeneration while casting spells for 15 sec, and Stormstrike's cooldown has a {1}% chance to reset each time you Dodge or Parry.",
+      "values": [
+       [
+        "50",
+        "50"
+       ],
+       [
+        "100",
+        "100"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104741,
+     "name": "漩涡武器（Maelstrom Weapon）",
+     "tier": 5,
+     "column": 2,
+     "maxRank": 5,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_shaman_maelstromweapon",
+     "descriptions": [
+      "使用近战攻击造成伤害时，有几率使你的下一次 Lightning Bolt 施法时间缩短、法力消耗降低 4%。最多叠加 5 次，持续 30 秒。",
+      "使用近战攻击造成伤害时，有几率使你的下一次 Lightning Bolt 施法时间缩短、法力消耗降低 8%。最多叠加 5 次，持续 30 秒。",
+      "使用近战攻击造成伤害时，有几率使你的下一次 Lightning Bolt 施法时间缩短、法力消耗降低 12%。最多叠加 5 次，持续 30 秒。",
+      "使用近战攻击造成伤害时，有几率使你的下一次 Lightning Bolt 施法时间缩短、法力消耗降低 16%。最多叠加 5 次，持续 30 秒。",
+      "使用近战攻击造成伤害时，有几率使你的下一次 Lightning Bolt 施法时间缩短、法力消耗降低 20%。最多叠加 5 次，持续 30 秒。"
+     ],
+     "template": {
+      "text": "When you deal damage with a melee attack, you have a chance to reduce the cast time and Mana cost of your next Lightning Bolt spell by {0}%. Stacks up to 5 times. Lasts 30 sec.",
+      "values": [
+       [
+        "4"
+       ],
+       [
+        "8"
+       ],
+       [
+        "12"
+       ],
+       [
+        "16"
+       ],
+       [
+        "20"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104740,
+     "name": "先知之怒（Rage of the Farseer）",
+     "tier": 6,
+     "column": 1,
+     "maxRank": 1,
+     "passive": false,
+     "header": [
+      [
+       "Instant",
+       "3 min cooldown"
+      ]
+     ],
+     "prereq": {
+      "id": 104744,
+      "rank": 2
+     },
+     "icon": "spell_nature_bloodlust",
+     "descriptions": [
+      "使你的攻击速度提高 30%，持续 25 秒。"
+     ],
+     "template": {
+      "text": "Increases your attack speed by 30% for 25 sec.",
+      "values": [
+       []
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    }
+   ]
+  },
+  {
+   "id": 11362,
+   "name": "恢复",
+   "slug": "restoration",
+   "icon": "spell_nature_magicimmunity",
+   "background": "/images/wow-forever/talents/shaman/restoration.webp",
+   "talents": [
+    {
+     "id": 104739,
+     "name": "强化治疗波（Improved Healing Wave）",
+     "tier": 0,
+     "column": 1,
+     "maxRank": 5,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_magicimmunity",
+     "descriptions": [
+      "使 Healing Wave 法术的施法时间缩短 0.1 秒。",
+      "使 Healing Wave 法术的施法时间缩短 0.2 秒。",
+      "使 Healing Wave 法术的施法时间缩短 0.3 秒。",
+      "使 Healing Wave 法术的施法时间缩短 0.4 秒。",
+      "使 Healing Wave 法术的施法时间缩短 0.5 秒。"
+     ],
+     "template": {
+      "text": "Reduces the casting time of your Healing Wave spell by {0} sec.",
+      "values": [
+       [
+        "0.1"
+       ],
+       [
+        "0.2"
+       ],
+       [
+        "0.3"
+       ],
+       [
+        "0.4"
+       ],
+       [
+        "0.5"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104735,
+     "name": "潮汐集中（Tidal Focus）",
+     "tier": 0,
+     "column": 2,
+     "maxRank": 5,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_frost_manarecharge",
+     "descriptions": [
+      "使治疗法术的法力消耗降低 1%，命中几率提高 1%。",
+      "使治疗法术的法力消耗降低 2%，命中几率提高 2%。",
+      "使治疗法术的法力消耗降低 3%，命中几率提高 3%。",
+      "使治疗法术的法力消耗降低 4%，命中几率提高 4%。",
+      "使治疗法术的法力消耗降低 5%，命中几率提高 5%。"
+     ],
+     "template": {
+      "text": "Reduces the Mana cost of your healing spells by {0}% and improves your chance to hit by {1}%.",
+      "values": [
+       [
+        "1",
+        "1"
+       ],
+       [
+        "2",
+        "2"
+       ],
+       [
+        "3",
+        "3"
+       ],
+       [
+        "4",
+        "4"
+       ],
+       [
+        "5",
+        "5"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104734,
+     "name": "全神贯注",
+     "tier": 1,
+     "column": 0,
+     "maxRank": 3,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_sleep",
+     "descriptions": [
+      "施法时，你仍会获得 17% 的法力恢复。",
+      "施法时，你仍会获得 33% 的法力恢复。",
+      "施法时，你仍会获得 50% 的法力恢复。"
+     ],
+     "template": {
+      "text": "Allows {0}% of your Mana regeneration to continue while casting.",
+      "values": [
+       [
+        "17"
+       ],
+       [
+        "33"
+       ],
+       [
+        "50"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104736,
+     "name": "自然优雅（Natural Grace）",
+     "tier": 1,
+     "column": 1,
+     "maxRank": 3,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_healingtouch",
+     "descriptions": [
+      "使你的法术仇恨值降低 5%。",
+      "使你的法术仇恨值降低 10%。",
+      "使你的法术仇恨值降低 15%。"
+     ],
+     "template": {
+      "text": "Reduces the threat generated by your spells by {0}%.",
+      "values": [
+       [
+        "5"
+       ],
+       [
+        "10"
+       ],
+       [
+        "15"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104729,
+     "name": "图腾集中（Totemic Focus）",
+     "tier": 1,
+     "column": 2,
+     "maxRank": 5,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_moonglow",
+     "descriptions": [
+      "使你的图腾以及所有召唤或移动图腾的法术的法力消耗降低 5%。",
+      "使你的图腾以及所有召唤或移动图腾的法术的法力消耗降低 10%。",
+      "使你的图腾以及所有召唤或移动图腾的法术的法力消耗降低 15%。",
+      "使你的图腾以及所有召唤或移动图腾的法术的法力消耗降低 20%。",
+      "使你的图腾以及所有召唤或移动图腾的法术的法力消耗降低 25%。"
+     ],
+     "template": {
+      "text": "Reduces the Mana cost of your totems and any spells that summon or move them by {0}%.",
+      "values": [
+       [
+        "5"
+       ],
+       [
+        "10"
+       ],
+       [
+        "15"
+       ],
+       [
+        "20"
+       ],
+       [
+        "25"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104737,
+     "name": "强化复生（Improved Reincarnation）",
+     "tier": 1,
+     "column": 3,
+     "maxRank": 2,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_reincarnation",
+     "descriptions": [
+      "使 Reincarnation 的冷却时间缩短 10 分钟，最大生命值提高 2%；复活后，你的生命值和法力值还会额外提高 10%。",
+      "使 Reincarnation 的冷却时间缩短 20 分钟，最大生命值提高 4%；复活后，你的生命值和法力值还会额外提高 20%。"
+     ],
+     "template": {
+      "text": "Reduces the cooldown of your Reincarnation spell by {0} min, increases your maximum health by {1}%, and increases the amount of health and Mana you reincarnate with by an additional {2}%.",
+      "values": [
+       [
+        "10",
+        "2",
+        "10"
+       ],
+       [
+        "20",
+        "4",
+        "20"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104731,
+     "name": "先祖治疗（Ancestral Healing）",
+     "tier": 2,
+     "column": 0,
+     "maxRank": 3,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_undyingstrength",
+     "descriptions": [
+      "暴击治疗会使目标护甲提高 8%，持续 15 秒。",
+      "暴击治疗会使目标护甲提高 17%，持续 15 秒。",
+      "暴击治疗会使目标护甲提高 25%，持续 15 秒。"
+     ],
+     "template": {
+      "text": "Increases your target's armor value by {0}% for 15 sec after getting a critical effect from one of your healing spells.",
+      "values": [
+       [
+        "8"
+       ],
+       [
+        "17"
+       ],
+       [
+        "25"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104733,
+     "name": "治疗专注（Healing Focus）",
+     "tier": 2,
+     "column": 1,
+     "maxRank": 3,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_healingwavelesser",
+     "descriptions": [
+      "受到伤害时，你的治疗法术有 23% 的几率不会损失施法时间。",
+      "受到伤害时，你的治疗法术有 47% 的几率不会损失施法时间。",
+      "受到伤害时，你的治疗法术有 70% 的几率不会损失施法时间。"
+     ],
+     "template": {
+      "text": "Gives your healing spells a {0}% chance to not lose casting time when you take damage.",
+      "values": [
+       [
+        "23"
+       ],
+       [
+        "47"
+       ],
+       [
+        "70"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104732,
+     "name": "水之护盾（Water Shield）",
+     "tier": 2,
+     "column": 2,
+     "maxRank": 1,
+     "passive": false,
+     "header": [
+      [
+       "Instant"
+      ]
+     ],
+     "prereq": null,
+     "icon": "ability_shaman_watershield",
+     "descriptions": [
+      "施法者周围环绕着 3 个水球。施法者受到法术、近战或远程攻击命中，或其法术造成暴击时，会消耗 1 个水球并恢复其最大法力值的 2%。每隔数秒最多触发 1 个水球。持续 10 分钟。\n\n每名萨满同一时间只能激活一个 Elemental Shield。"
+     ],
+     "template": {
+      "text": "The caster is surrounded by 3 globes of water. When a spell, melee, or ranged attack hits the caster or when one of the caster's spells gets a critical result, 2% of maximum mana is restored to the caster, expending one water globe. Only one globe will activate every few seconds. Lasts 10 min.\n\nOnly one Elemental Shield can be active on the Shaman at any one time.",
+      "values": [
+       []
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104738,
+     "name": "潮汐掌握（Tidal Mastery）",
+     "tier": 3,
+     "column": 0,
+     "maxRank": 5,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_tranquility",
+     "descriptions": [
+      "治疗法术的暴击几率提高 1%。",
+      "治疗法术的暴击几率提高 2%。",
+      "治疗法术的暴击几率提高 3%。",
+      "治疗法术的暴击几率提高 4%。",
+      "治疗法术的暴击几率提高 5%。"
+     ],
+     "template": {
+      "text": "Increases the critical effect chance of your healing spells by {0}%.",
+      "values": [
+       [
+        "1"
+       ],
+       [
+        "2"
+       ],
+       [
+        "3"
+       ],
+       [
+        "4"
+       ],
+       [
+        "5"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104730,
+     "name": "恢复图腾（Restorative Totems）",
+     "tier": 3,
+     "column": 1,
+     "maxRank": 5,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_manaregentotem",
+     "descriptions": [
+      "使 Mana Spring Totem 的效果提高 5%，并使 Healing Stream Totem 的效果提高 10%。",
+      "使 Mana Spring Totem 的效果提高 10%，并使 Healing Stream Totem 的效果提高 20%。",
+      "使 Mana Spring Totem 的效果提高 15%，并使 Healing Stream Totem 的效果提高 30%。",
+      "使 Mana Spring Totem 的效果提高 20%，并使 Healing Stream Totem 的效果提高 40%。",
+      "使 Mana Spring Totem 的效果提高 25%，并使 Healing Stream Totem 的效果提高 50%。"
+     ],
+     "template": {
+      "text": "Increases the effect of your Mana Spring Totem by {0}% and increases the effect of your Healing Stream Totem by {1}%.",
+      "values": [
+       [
+        "5",
+        "10"
+       ],
+       [
+        "10",
+        "20"
+       ],
+       [
+        "15",
+        "30"
+       ],
+       [
+        "20",
+        "40"
+       ],
+       [
+        "25",
+        "50"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104728,
+     "name": "法力之潮图腾（Mana Tide Totem）",
+     "tier": 3,
+     "column": 2,
+     "maxRank": 1,
+     "passive": false,
+     "header": [
+      [
+       "10 Mana",
+       "Instant"
+      ],
+      [
+       "5 min cooldown",
+       "Tools: Water Totem"
+      ]
+     ],
+     "prereq": null,
+     "icon": "spell_frost_summonwaterelemental",
+     "descriptions": [
+      "在萨满脚边放置一个持续 12 秒、生命值为 5 的 Mana Tide Totem。它每 3 秒为 30 码内的小队成员恢复 88 点法力值。"
+     ],
+     "template": {
+      "text": "Summons a Mana Tide Totem with 5 health at the feet of the caster for 12 sec that restores 88 mana every 3 seconds to group members within 30 yards.",
+      "values": [
+       []
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104727,
+     "name": "治疗之道（Healing Way）",
+     "tier": 4,
+     "column": 1,
+     "maxRank": 3,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_nature_healingway",
+     "descriptions": [
+      "使Healing Wave法术的治疗量提高8%。",
+      "使Healing Wave法术的治疗量提高17%。",
+      "使Healing Wave法术的治疗量提高25%。"
+     ],
+     "template": {
+      "text": "Increases the amount healed by your Healing Wave spell by {0}%.",
+      "values": [
+       [
+        "8"
+       ],
+       [
+        "17"
+       ],
+       [
+        "25"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104726,
+     "name": "自然迅捷（Nature's Swiftness）",
+     "tier": 4,
+     "column": 2,
+     "maxRank": 1,
+     "passive": false,
+     "header": [
+      [
+       "Instant",
+       "3 min cooldown"
+      ]
+     ],
+     "prereq": null,
+     "icon": "spell_nature_ravenform",
+     "descriptions": [
+      "激活后，你的下一个施法时间短于 10 秒的 Nature 法术会瞬发。"
+     ],
+     "template": {
+      "text": "When activated, your next Nature spell with a casting time less than 10 sec. becomes an instant cast spell.",
+      "values": [
+       []
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104725,
+     "name": "净化（Purification）",
+     "tier": 5,
+     "column": 2,
+     "maxRank": 5,
+     "passive": true,
+     "header": [],
+     "prereq": null,
+     "icon": "spell_frost_wizardmark",
+     "descriptions": [
+      "使你的治疗法术效果提高 2%。",
+      "使你的治疗法术效果提高 4%。",
+      "使你的治疗法术效果提高 6%。",
+      "使你的治疗法术效果提高 8%。",
+      "使你的治疗法术效果提高 10%。"
+     ],
+     "template": {
+      "text": "Increases the effectiveness of your healing spells by {0}%.",
+      "values": [
+       [
+        "2"
+       ],
+       [
+        "4"
+       ],
+       [
+        "6"
+       ],
+       [
+        "8"
+       ],
+       [
+        "10"
+       ]
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    },
+    {
+     "id": 104724,
+     "name": "激流",
+     "tier": 6,
+     "column": 1,
+     "maxRank": 1,
+     "passive": false,
+     "header": [
+      [
+       "245 Mana",
+       "40 yd range"
+      ],
+      [
+       "Instant",
+       "12 sec cooldown"
+      ]
+     ],
+     "prereq": {
+      "id": 104727,
+      "rank": 3
+     },
+     "icon": "spell_nature_riptide",
+     "descriptions": [
+      "在 15 秒内为一名友方目标恢复 445 点生命值，并使你直接对该目标施放 Chain Heal 的效果提高 25%。"
+     ],
+     "template": {
+      "text": "Heals a friendly target for 445 over 15 sec, and increases the effectiveness of your Chain Heal casts directly on that target by 25%.",
+      "values": [
+       []
+      ]
+     },
+     "source": {
+      "provider": "Talents Forever",
+      "build": "1.60.1.70753",
+      "hotfix": "2026-11-02"
+     },
+     "nameLanguage": "zh",
+     "translated": true
+    }
+   ]
+  }
+ ],
+ "buildVersion": 2,
+ "legacyTalentOrder": [
+  [
+   104773,
+   104772,
+   104771,
+   104767,
+   104770,
+   104769,
+   104768,
+   104765,
+   104764,
+   104763,
+   104762,
+   104761,
+   104759,
+   104760,
+   104766,
+   104758
+  ],
+  [
+   104757,
+   104753,
+   104756,
+   104754,
+   104755,
+   104752,
+   104751,
+   104750,
+   104749,
+   104748,
+   104746,
+   104747,
+   104743,
+   104745,
+   104744,
+   104742,
+   104741,
+   104740
+  ],
+  [
+   104739,
+   104729,
+   104734,
+   104736,
+   104735,
+   104737,
+   104731,
+   104733,
+   104732,
+   104738,
+   104730,
+   104728,
+   104727,
+   104726,
+   104725,
+   104724
+  ]
+ ],
+ "lang": "zh",
+ "translation": {
+  "translated": 50,
+  "total": 50
+ }
+}

@@ -1,0 +1,8 @@
+# 大文件/本机备份，不进 git
+backups/
+generated-images/
+.workbuddy/
+*.miora
+
+# macOS
+.DS_Store

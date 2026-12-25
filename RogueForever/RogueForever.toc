@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Rogue Forever
+## Notes: Rogue leveling helper for WoW: Forever
+## Author: rox
+## Version: 0.1.0
+## SavedVariables: RogueForeverDB
+
+Core.lua
+StatusPanel.lua
+ComboPoints.lua
