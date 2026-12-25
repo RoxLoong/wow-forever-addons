@@ -6,11 +6,30 @@
 local addonName, ns = ...
 
 local MAX = 300
-RogueForeverDB_Debug_BootFile = true
 
-RogueForeverDB.log = RogueForeverDB.log or {}
--- 可选：/rf log echo 打开后，记日志的同时也在聊天框打印（默认关）
-if RogueForeverDB.logEcho == nil then RogueForeverDB.logEcho = false end
+-- 关键：WoW 在「文件加载时」还不会把 SavedVariables 读进来（要到 ADDON_LOADED 才有）。
+-- 所以这里不能在顶层直接访问 RogueForeverDB，必须先建一个空表占位，等 ADDON_LOADED 再补默认值。
+RogueForeverDB = RogueForeverDB or {}
+local bootFrame = CreateFrame("Frame")
+bootFrame:RegisterEvent("ADDON_LOADED")
+bootFrame:SetScript("OnEvent", function(_, _, name)
+    if name ~= addonName then return end
+    bootFrame:UnregisterEvent("ADDON_LOADED")
+    RogueForeverDB = RogueForeverDB or {}
+    RogueForeverDB.log = RogueForeverDB.log or {}
+    RogueForeverDB.logEcho = RogueForeverDB.logEcho
+    if RogueForeverDB.showCombo == nil then RogueForeverDB.showCombo = true end
+    if RogueForeverDB.targetFrameHidden == nil then RogueForeverDB.targetFrameHidden = true end
+    if RogueForeverDB.worldMenu == nil then RogueForeverDB.worldMenu = true end
+    RogueForever_DBReady = true
+    if RogueForever_Log then
+        RogueForever_Log("info", "ADDON_LOADED: db ready; modules loaded:"
+            .. " core=" .. tostring(RogueForever_Log ~= nil)
+            .. " status=" .. tostring(RogueForever_TogglePanel ~= nil)
+            .. " combo=" .. tostring(RogueForever_ToggleCombo ~= nil)
+            .. " worldmenu=" .. tostring(RogueForever_ToggleWorldMenu ~= nil))
+    end
+end)
 
 local function Now()
     -- GetTime() 是游戏内秒数（/reload 会重置），只用来标顺序
@@ -25,12 +44,15 @@ local function Trim(s)
 end
 
 -- 记一条日志（始终写本地；只有 logEcho 开着才打印到聊天框）。
+-- 注意：文件加载阶段（ADDON_LOADED 之前）SavedVariables 还没读进来，RogueForeverDB.log 可能是 nil，要防一下。
 function RogueForever_Log(tag, msg)
     local entry = {
         t = Now(),
         tag = tag or "info",
         msg = Trim(msg),
     }
+    RogueForeverDB = RogueForeverDB or {}
+    RogueForeverDB.log = RogueForeverDB.log or {}
     local log = RogueForeverDB.log
     log[#log + 1] = entry
     if #log > MAX then table.remove(log, 1) end

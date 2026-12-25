@@ -10,7 +10,11 @@
 --   * 战斗中不弹（在战斗中弹菜单没有意义，也避免干扰）。
 local addonName, ns = ...
 
-if RogueForeverDB.worldMenu == nil then RogueForeverDB.worldMenu = true end
+-- 注意：文件加载时 SavedVariables 还没读进来（要到 ADDON_LOADED 才有），
+-- 所以这里写的值会被覆盖；默认值在 Debug.lua 的 ADDON_LOADED 里统一补。
+-- 运行时一律按 “不是 false 就算开” 来判断，避免读到 nil 时误当关闭。
+local function Enabled() return RogueForeverDB.worldMenu ~= false end
+
 if RogueForever_Log then RogueForever_Log("info", "WorldMenu.lua executing") end
 
 local pendingDown = nil   -- { x, y, unit } 记录右键按下的位置
@@ -79,7 +83,7 @@ end
 local function OnMouseDown(_, button)
     if button ~= "RightButton" then return end
     pendingDown = nil
-    if not RogueForeverDB.worldMenu then return end
+    if not Enabled() then return end
     if InCombatLockdown() then return end
     -- 必须指向世界（不是 UI）
     if not OverWorld() then return end
@@ -89,6 +93,7 @@ local function OnMouseDown(_, button)
     if not IsFriendlyPlayerUnit(unit) then return end
     local x, y = CursorPos()
     pendingDown = { x = x, y = y, unit = unit }
+    Log("debug", "WorldMenu down: friendly player under cursor: " .. tostring(UnitName(unit)))
 end
 
 local function OnMouseUp(_, button)
@@ -97,7 +102,7 @@ local function OnMouseUp(_, button)
     pendingDown = nil
     if not down then return end
     if InCombatLockdown() then return end
-    if not RogueForeverDB.worldMenu then return end
+    if not Enabled() then return end
     -- 拖动转镜头：位移超过阈值就不算点击
     local x, y = CursorPos()
     if down.x and x and (math.abs(x - down.x) > DRAG_DIST or math.abs(y - down.y) > DRAG_DIST) then
@@ -108,6 +113,7 @@ local function OnMouseUp(_, button)
     if not okE or exists ~= true then return end
     if not IsFriendlyPlayerUnit("mouseover") then return end
     if not OverWorld() then return end
+    Log("debug", "WorldMenu up: triggering menu")
     OpenUnitMenu("mouseover")
 end
 
@@ -126,12 +132,12 @@ end)
 
 -- 对外
 function RogueForever_ToggleWorldMenu()
-    RogueForeverDB.worldMenu = not RogueForeverDB.worldMenu
-    print("|cff33ff99Rogue Forever|r 玩家 3D 模型右键菜单：" .. (RogueForeverDB.worldMenu and "开" or "关"))
+    RogueForeverDB.worldMenu = not Enabled()
+    print("|cff33ff99Rogue Forever|r 玩家 3D 模型右键菜单：" .. (Enabled() and "开" or "关"))
 end
 
 function RogueForever_WorldMenuState()
-    return RogueForeverDB.worldMenu
+    return Enabled()
 end
 
 -- 调试：/rf worlddiag
@@ -146,5 +152,5 @@ function RogueForever_WorldDiag()
         " canAttack:", tostring(UnitCanAttack("player", "mouseover")))
     print("  GetMouseFoci[1]:", tostring(first), " isWorld:", tostring(first == nil or first == WorldFrame))
     print("  UnitPopup_OpenMenu:", type(UnitPopup_OpenMenu), " InCombat:", tostring(InCombatLockdown()),
-        " worldMenu:", tostring(RogueForeverDB.worldMenu))
+        " worldMenu:", tostring(RogueForeverDB.worldMenu), " enabled:", tostring(Enabled()))
 end
