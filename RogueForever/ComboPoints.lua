@@ -165,16 +165,25 @@ local function LayoutRow(plate)
     return res
 end
 
+local lastCount   -- 上次写入的连击点值；相同就不重复 SetValue
+
+local function ApplyCount(n)
+    local pips = row.pips
+    pips[1]:SetValue(n)
+    pips[2]:SetValue(n)
+    pips[3]:SetValue(n)
+    pips[4]:SetValue(n)
+    pips[5]:SetValue(n)
+end
+
 local function UpdateCount()
     if not row then return end
-    local ok, err = pcall(function()
-        local okG, v = pcall(GetComboPoints, "player", "target")
-        local n = 0
-        if okG and v ~= nil then n = v end
-        for _, pip in ipairs(row.pips) do
-            pip:SetValue(n)   -- 原生 StatusBar 可接 secret 值；不要在这里比较 n
-        end
-    end)
+    local okG, v = pcall(GetComboPoints, "player", "target")
+    local n = 0
+    if okG and v ~= nil then n = v end
+    if n == lastCount then return end   -- 值没变就不动 widget
+    lastCount = n
+    local ok, err = pcall(ApplyCount, n)
     if not ok then LogErr("UpdateCount", err) end
 end
 
@@ -187,6 +196,7 @@ local function Detach()
             row:SetParent(UIParent)
         end
         currentPlate = nil
+        lastCount = nil
     end)
     if not ok then LogErr("Detach", err) end
 end
@@ -253,7 +263,7 @@ local function Place(force)
         if lastPlaceWhy ~= "attached" then lastPlaceWhy = "attached"; RogueForever_Log("debug", "CP place: attached to " .. tostring(plate:GetName())) end
     end
     UpdateCount()
-    pcall(function() r:Show() end)
+    if not r:IsShown() then pcall(r.Show, r) end
 end
 
 local function HandleEvent(event, arg1)

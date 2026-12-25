@@ -17,6 +17,7 @@ local function Enabled() return RogueForeverDB.worldMenu ~= false end
 
 if RogueForever_Log then RogueForever_Log("info", "WorldMenu.lua executing") end
 
+local f                           -- 事件帧，在下面创建（前向声明，供悬停回调提前引用）
 local pendingDown = nil   -- { x, y, unit } 记录右键按下的位置
 local DRAG_DIST = 0.012   -- 光标归一化坐标位移超过它算“拖动”，不弹菜单
 
@@ -26,7 +27,8 @@ end
 
 -- 鼠标焦点是否在「世界」上（不是任何 UI 控件）
 local function OverWorld()
-    local ok, foci = pcall(function() return GetMouseFoci and GetMouseFoci() end)
+    if type(GetMouseFoci) ~= "function" then return false end
+    local ok, foci = pcall(GetMouseFoci)
     if not ok or type(foci) ~= "table" then return false end
     local first = foci[1]
     return first == nil or first == WorldFrame
@@ -93,7 +95,6 @@ local function OnMouseDown(_, button)
     if not IsFriendlyPlayerUnit(unit) then return end
     local x, y = CursorPos()
     pendingDown = { x = x, y = y, unit = unit }
-    Log("debug", "WorldMenu down: friendly player under cursor: " .. tostring(UnitName(unit)))
 end
 
 local function OnMouseUp(_, button)
@@ -121,23 +122,25 @@ end
 -- 悬停光标：鼠标指到「友好真实玩家」的 3D 模型上时，把光标换成暴雪的「可交互」光标
 -- （跟指到可交互 NPC 上时一样，INTERACT_CURSOR）；移开/进战斗/关掉开关时恢复。
 --
--- 注意：游戏自己也会频繁刷新光标（引擎每帧/鼠标移动时把光标改回默认的「手」），
--- 所以只在 UPDATE_MOUSEOVER_UNIT 里 SetCursor 一次会被立刻覆盖（表现就是“闪一下又变回去”）。
--- 这里改为：悬停期间用 OnUpdate 每 0.05s 重新 SetCursor 一次；不悬停时恢复并停止。
+-- 游戏引擎会在鼠标移动时把光标重置回默认的「手」，所以只在 UPDATE_MOUSEOVER_UNIT 里
+-- SetCursor 一次会被立刻覆盖（表现是“闪一下又变回去”）。
+-- 这里改为：悬停期间用 OnUpdate 每 0.05s 重新 SetCursor；**不悬停时不挂 OnUpdate**
+-- （没有悬停就没有每帧回调，零开销）。
 -- 若光标正拿着物品/法术/金币（拾取、拖拽、目标选择中），不覆盖游戏自己的光标。
 -- ---------------------------------------------------------------------------
 local hoverCursorSet = false
+local hoverOnUpdate = false
 local hoverTick = 0
 
 local function HasBusyCursor()
-    local ok1, item = pcall(function() return CursorHasItem and CursorHasItem() end)
-    if ok1 and item == true then return true end
-    local ok2, spell = pcall(function() return CursorHasSpell and CursorHasSpell() end)
-    if ok2 and spell == true then return true end
-    local ok3, money = pcall(function() return CursorHasMoney and CursorHasMoney() end)
-    if ok3 and money == true then return true end
-    local ok4, targeting = pcall(function() return SpellIsTargeting and SpellIsTargeting() end)
-    if ok4 and targeting == true then return true end
+    local ok, v = pcall(CursorHasItem)
+    if ok and v == true then return true end
+    ok, v = pcall(CursorHasSpell)
+    if ok and v == true then return true end
+    ok, v = pcall(CursorHasMoney)
+    if ok and v == true then return true end
+    ok, v = pcall(SpellIsTargeting)
+    if ok and v == true then return true end
     return false
 end
 
@@ -162,36 +165,52 @@ local function WantsHoverCursor()
     return IsFriendlyPlayerUnit("mouseover")
 end
 
--- 每帧调用（节流 0.05s）：悬停期间持续重申 INTERACT_CURSOR，防止被游戏改回去
-local function TickHoverCursor(dt)
+-- 每帧回调（只在悬停期间挂）
+local function TickHoverCursor(_, dt)
     hoverTick = hoverTick + dt
     if hoverTick < 0.05 then return end
     hoverTick = 0
     local want = WantsHoverCursor()
     if want then
-        if not HasBusyCursor() then
-            SetInteractCursor()
-        else
-            -- 有拾取/施法光标时让游戏自己画
-            hoverCursorSet = false
+        if not HasBusyCursor() then SetInteractCursor() else hoverCursorSet = false end
+    else
+        -- 不再悬停：清光标 + 摘掉 OnUpdate
+        if hoverCursorSet then ClearInteractCursor() end
+        if hoverOnUpdate then
+            hoverOnUpdate = false
+            f:SetScript("OnUpdate", nil)
         end
-    elseif hoverCursorSet then
-        ClearInteractCursor()
     end
 end
 
--- 对外：事件来时立即尝试一次（不用等下一帧）
+local function StartHoverOnUpdate()
+    if hoverOnUpdate then return end
+    hoverOnUpdate = true
+    hoverTick = 0
+    f:SetScript("OnUpdate", TickHoverCursor)
+end
+
+local function StopHoverOnUpdate()
+    if not hoverOnUpdate then return end
+    hoverOnUpdate = false
+    hoverTick = 0
+    f:SetScript("OnUpdate", nil)
+end
+
+-- 事件来时立即尝试一次（不用等下一帧）
 local function ApplyHoverCursor()
     hoverTick = 0
     local want = WantsHoverCursor()
     if want then
         if not HasBusyCursor() then SetInteractCursor() else hoverCursorSet = false end
-    elseif hoverCursorSet then
-        ClearInteractCursor()
+        StartHoverOnUpdate()
+    else
+        if hoverCursorSet then ClearInteractCursor() end
+        StopHoverOnUpdate()
     end
 end
 
-local f = CreateFrame("Frame")
+f = CreateFrame("Frame")
 f:RegisterEvent("GLOBAL_MOUSE_DOWN")
 f:RegisterEvent("GLOBAL_MOUSE_UP")
 f:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
@@ -206,15 +225,11 @@ f:SetScript("OnEvent", function(_, event, button)
     elseif event == "UPDATE_MOUSEOVER_UNIT" then
         ok, err = pcall(ApplyHoverCursor)
     elseif event == "PLAYER_REGEN_DISABLED" then
-        ok, err = pcall(ClearInteractCursor)
+        ok, err = pcall(ClearInteractCursor); if ok then ok, err = pcall(StopHoverOnUpdate) end
     else -- PLAYER_REGEN_ENABLED
         ok, err = pcall(ApplyHoverCursor)
     end
     if not ok then Log("error", "WorldMenu event " .. tostring(event) .. ": " .. tostring(err)) end
-end)
-f:SetScript("OnUpdate", function(_, dt)
-    local ok, err = pcall(TickHoverCursor, dt)
-    if not ok then Log("error", "WorldMenu OnUpdate: " .. tostring(err)) end
 end)
 
 -- 对外

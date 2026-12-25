@@ -7,6 +7,7 @@ if RogueForever_Log then RogueForever_Log("info", "StatusPanel.lua executing") e
 
 local PANEL_W, PANEL_H = 260, 190
 local panel
+local StartTicker, StopTicker   -- 前向声明（CreatePanel 里的 OnShow/OnHide 要用）
 
 local function ClosePanel()
     if panel then panel:Hide() end
@@ -53,6 +54,10 @@ local function CreatePanel()
     panel.lines = lines
     panel:SetScript("OnShow", function()
         RogueForever_RefreshPanel()
+        StartTicker()
+    end)
+    panel:SetScript("OnHide", function()
+        StopTicker()
     end)
     return panel
 end
@@ -123,20 +128,33 @@ function RogueForever_RefreshPanel()
     lines[7]:SetText("|cff888888/rf hide、/rf show 切目标框；/rf combo 切连击点|r")
 end
 
--- 刷新节流：面板开着时每秒刷新一次
+-- 刷新节流：面板**显示时**才挂 OnUpdate，隐藏就摘掉（不跑无谓的每帧回调）。
+-- 用 C_Timer.NewTicker 也类似；这里用 OnUpdate 挂/摘最直接。
 local timer = 0
 local ticker = CreateFrame("Frame")
-ticker:SetScript("OnUpdate", function(_, dt)
-    if not panel or not panel:IsShown() then
-        timer = 0
-        return
-    end
+local tickerOn = false
+
+local function TickerOnUpdate(_, dt)
     timer = timer + dt
     if timer >= 1 then
         timer = 0
         RogueForever_RefreshPanel()
     end
-end)
+end
+
+StartTicker = function()
+    if tickerOn then return end
+    tickerOn = true
+    timer = 0
+    ticker:SetScript("OnUpdate", TickerOnUpdate)
+end
+
+StopTicker = function()
+    if not tickerOn then return end
+    tickerOn = false
+    timer = 0
+    ticker:SetScript("OnUpdate", nil)
+end
 
 -- 对外入口：/rogueforever 和 /rf panel 都调它
 function RogueForever_TogglePanel()
