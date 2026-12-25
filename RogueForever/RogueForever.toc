@@ -8,3 +8,4 @@
 Core.lua
 StatusPanel.lua
 ComboPoints.lua
+UnitMenu.lua
