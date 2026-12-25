@@ -9,4 +9,4 @@ Debug.lua
 Core.lua
 StatusPanel.lua
 ComboPoints.lua
-UnitMenu.lua
+WorldMenu.lua

@@ -343,6 +343,6 @@ end
 RogueForever_Loaded = true
 if RogueForever_Log then RogueForever_Log("info", "ComboPoints loaded") end
 
--- 供其它模块复用：当前目标姓名板 + 它的血条（UnitMenu.lua 用来挂右键按钮）
+-- 供调试/复用：当前目标姓名板 + 它的血条
 RogueForever_FindTargetPlate = FindTargetPlate
 RogueForever_FindHealthBar = FindHealthBar
