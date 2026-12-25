@@ -69,12 +69,17 @@ function RogueForever_RefreshPanel()
 
     -- 1. 目标头像框状态
     local hiddenState = RogueForeverDB and RogueForeverDB.targetFrameHidden
-    lines[1]:SetText("目标头像框（TargetFrame）：" .. (hiddenState and "|cffff4040已隐藏|r" or "|cff40ff40显示中|r"))
+    local playerHidden = RogueForeverDB and RogueForeverDB.playerFrameHidden
+    lines[1]:SetText("目标框：" .. (hiddenState and "|cffff4040隐|r" or "|cff40ff40显|r")
+        .. "  玩家框：" .. (playerHidden and "|cffff4040隐|r" or "|cff40ff40显|r"))
 
-    -- 2. 目标框实际是否还在显示
-    local tf = _G.TargetFrame
-    local tfShown = tf and type(tf.IsShown) == "function" and tf:IsShown() or false
-    lines[2]:SetText("目标框实际： " .. (tf and (tfShown and "|cffffcc00仍显示|r" or "|cff40ff40已停靠|r") or "|cff888888未找到|r"))
+    -- 2. 框体实际是否还在显示
+    local function ShownState(name)
+        local fr = _G[name]
+        if not fr or type(fr.IsShown) ~= "function" then return "|cff888888未找到|r" end
+        return fr:IsShown() and "|cffffcc00仍显示|r" or "|cff40ff40已停靠|r"
+    end
+    lines[2]:SetText("实际：目标 " .. ShownState("TargetFrame") .. "  玩家 " .. ShownState("PlayerFrame"))
 
     -- 3. 能量
     local energy = "未知"
@@ -125,7 +130,7 @@ function RogueForever_RefreshPanel()
     lines[6]:SetText("战斗： " .. combat)
 
     -- 7. 版本/提示
-    lines[7]:SetText("|cff888888/rf hide、/rf show 切目标框；/rf combo 切连击点|r")
+    lines[7]:SetText("|cff888888/rf hide|show 切框；/rf player hide|show|r")
 end
 
 -- 刷新节流：面板**显示时**才挂 OnUpdate，隐藏就摘掉（不跑无谓的每帧回调）。
@@ -171,6 +176,15 @@ local function HandleCommand(msg)
     local m = (msg or ""):lower():match("^%s*(.-)%s*$")
     if m == "hide" or m == "show" then
         if RogueForever_HandleHidden then RogueForever_HandleHidden(m) end
+        return
+    end
+    if m == "player" or m:sub(1, 7) == "player " then
+        local sub = m:sub(7):match("^%s*(.-)%s*$")
+        if sub == "hide" or sub == "show" then
+            if RogueForever_HandlePlayerHidden then RogueForever_HandlePlayerHidden(sub) end
+        else
+            print("|cff33ff99Rogue Forever|r 用法：/rf player hide | show")
+        end
         return
     end
     if m == "combo" then
