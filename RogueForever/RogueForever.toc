@@ -5,6 +5,7 @@
 ## Version: 0.1.0
 ## SavedVariables: RogueForeverDB
 
+Debug.lua
 Core.lua
 StatusPanel.lua
 ComboPoints.lua

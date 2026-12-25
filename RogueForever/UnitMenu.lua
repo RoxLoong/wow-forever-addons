@@ -34,6 +34,9 @@ end
 
 -- 打开暴雪的单位右键菜单，优先复用游戏自己的 TargetFrame_OpenMenu（它按单位类型选 which）。
 local function OpenUnitMenu()
+    RogueForever_Log("debug", "UnitMenu right-click: target=" .. tostring(UnitName("target")) ..
+        " TargetFrame_OpenMenu=" .. type(TargetFrame_OpenMenu) ..
+        " UnitPopup_OpenMenu=" .. type(UnitPopup_OpenMenu))
     if type(TargetFrame_OpenMenu) == "function" then
         local ok = pcall(TargetFrame_OpenMenu, btn)
         if ok then return end
@@ -51,10 +54,12 @@ end
 -- 鼠标停在姓名板上时，把光标换成暴雪的「可交互」光标（跟移动到可交互 NPC 上时一样）。
 local function OnEnter()
     if not currentPlate then return end
+    RogueForever_Log("debug", "UnitMenu hover enter -> INTERACT_CURSOR")
     pcall(SetCursor, "INTERACT_CURSOR")
 end
 
 local function OnLeave()
+    RogueForever_Log("debug", "UnitMenu hover leave -> reset cursor")
     if type(ResetCursor) == "function" then pcall(ResetCursor) end
 end
 
@@ -90,7 +95,8 @@ local function Park()
         btn:SetPoint("CENTER", UIParent, "CENTER", 0, -10000)
         btn:SetAlpha(0)
     end)
-    if not ok then print("|cffff4040Rogue Forever (UnitMenu) Park|r " .. tostring(err)) end
+    if not ok then RogueForever_Log("error", "UnitMenu Park: " .. tostring(err)) end
+    if currentPlate then RogueForever_Log("debug", "UnitMenu parked") end
     currentPlate = nil
 end
 
@@ -110,8 +116,9 @@ local function Attach(plate)
     end)
     if ok then
         currentPlate = plate
+        RogueForever_Log("debug", "UnitMenu attached to plate " .. tostring(plate:GetName()))
     else
-        print("|cffff4040Rogue Forever (UnitMenu) Attach|r " .. tostring(err))
+        RogueForever_Log("error", "UnitMenu Attach: " .. tostring(err))
         Park()
     end
 end
@@ -146,7 +153,7 @@ f:SetScript("OnEvent", function(_, event)
     end
     local ok, err = pcall(Place)
     if not ok then
-        print("|cffff4040Rogue Forever (UnitMenu) 错误|r " .. tostring(err))
+        RogueForever_Log("error", "UnitMenu event " .. tostring(event) .. ": " .. tostring(err))
     end
     -- 游戏在它自己的 NAME_PLATE_UNIT_ADDED 处理里才把 frame 交给 plate（可能排在我们之后），
     -- 所以补一次下一帧的重算。
@@ -178,4 +185,7 @@ function RogueForever_MenuDiag()
             " mouse:", tostring(btn:IsMouseEnabled()), " visible:", tostring(btn:IsVisible()))
     end
     print("  currentPlate:", tostring(currentPlate ~= nil), " showUnitMenu:", tostring(RogueForeverDB.showUnitMenu))
+    RogueForever_Log("info", "menudiag: TargetFrame_OpenMenu=" .. type(TargetFrame_OpenMenu) ..
+        " friendlyPlayer=" .. tostring(IsFriendlyPlayer()) .. " inCombat=" .. tostring(InCombatLockdown()) ..
+        " btn=" .. tostring(btn ~= nil) .. " plate=" .. tostring(currentPlate ~= nil))
 end

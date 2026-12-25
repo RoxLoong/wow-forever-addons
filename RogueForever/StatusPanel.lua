@@ -146,7 +146,7 @@ function RogueForever_TogglePanel()
     end
 end
 
--- 统一的斜杠处理：/rf 和 /rogueforever 都支持 hide | show | combo | probe；不带参数则开关面板
+-- 统一的斜杠处理：/rf 和 /rogueforever 都支持 hide | show | combo | probe | menu | menudiag | log；不带参数则开关面板
 local function HandleCommand(msg)
     local m = (msg or ""):lower():match("^%s*(.-)%s*$")
     if m == "hide" or m == "show" then
@@ -167,6 +167,10 @@ local function HandleCommand(msg)
     end
     if m == "menudiag" then
         if RogueForever_MenuDiag then RogueForever_MenuDiag() end
+        return
+    end
+    if m:sub(1, 3) == "log" then
+        if RogueForever_LogCommand then RogueForever_LogCommand(m:sub(5)) end
         return
     end
     RogueForever_TogglePanel()

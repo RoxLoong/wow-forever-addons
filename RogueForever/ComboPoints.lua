@@ -13,13 +13,17 @@ local GAP = 3        -- 与血条之间的间距
 local row, currentPlate
 local attachedCastBar, savedCast
 
--- 错误只打印一次（避免刷屏）；有错也不让游戏界面卡住
+-- 错误只打印一次（避免刷屏）；有错也不让游戏界面卡住；同时写入日志
 local lastErr
 local function LogErr(where, err)
     local msg = tostring(where) .. ": " .. tostring(err)
     if msg ~= lastErr then
         lastErr = msg
-        print("|cffff4040Rogue Forever 错误|r " .. msg)
+        if RogueForever_Log then
+            RogueForever_Log("error", "ComboPoints " .. msg)
+        else
+            print("|cffff4040Rogue Forever 错误|r " .. msg)
+        end
     end
 end
 
