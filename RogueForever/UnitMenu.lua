@@ -31,6 +31,19 @@ local function IsFriendlyPlayer()
     return true
 end
 
+-- 鼠标停在姓名板上时，把光标换成暴雪的「可交互」光标（跟移动到可交互 NPC 上时一样）。
+-- 永服（Forever）里 SetCursor 认的是 token 形式（INTERACT_CURSOR 等）；战斗里不改光标。
+local function OnEnter()
+    if not currentPlate then return end
+    if InCombatLockdown() then return end
+    pcall(SetCursor, "INTERACT_CURSOR")
+end
+
+local function OnLeave()
+    if InCombatLockdown() then return end
+    if type(ResetCursor) == "function" then pcall(ResetCursor) end
+end
+
 local function GetBtn()
     if not btn then
         btn = CreateFrame("Button", "RogueForeverUnitMenuButton", UIParent, "SecureUnitButtonTemplate")
@@ -39,12 +52,17 @@ local function GetBtn()
         btn:SetAttribute("*type2", "togglemenu")   -- 右键：暴雪单位菜单
         btn:RegisterForClicks("AnyUp")
         btn:EnableMouse(true)
+        btn:SetScript("OnEnter", OnEnter)
+        btn:SetScript("OnLeave", OnLeave)
         btn:SetAlpha(0)
         btn:SetPoint("CENTER", UIParent, "CENTER", 0, -10000)   -- 先放到屏幕外
         btn:SetSize(10, 10)
     end
     return btn
 end
+
+-- 登录时（脱战）就把按钮和安全属性建好；战斗里才首次 Attach 也不会去动安全属性
+GetBtn()
 
 -- 没有要挂的目标时：按钮移到屏幕外（不 Hide——Hide 在战斗中受限）
 local function Park()
