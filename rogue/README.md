@@ -69,14 +69,17 @@
 - Edit Mode 打开时不 park，`C_Timer.After(0.25)` 重试。
 - 开关做成 SavedVariable，默认开；关闭后需 `/reload` 才完全恢复。
 
-## 五·补：玩家 3D 模型的悬停光标 + 右键菜单（WorldMenu.lua）
+## 五·补：玩家 3D 模型右键菜单（WorldMenu.lua）
 
 藏掉 TargetFrame 后，「对友好玩家右键 → 交易/组队/邀请/密语/决斗…」的入口没了，所以：
 
 - **右键菜单**：监听 `GLOBAL_MOUSE_DOWN` / `GLOBAL_MOUSE_UP`，在「世界」上（`GetMouseFoci` 为空或 `WorldFrame`）右键一个**友好真实玩家**（`UnitIsPlayer` + `UnitIsFriend` + 非敌对、非自己），且按下→抬起位移不超过阈值（不是拖动转镜头），就调暴雪 `UnitPopup_OpenMenu(which, {unit="mouseover", name=UnitName(...), ownerFrame=UIParent})`（`which` 按 RAID_PLAYER / PARTY / PLAYER 判断）。战斗中不弹。
-- **悬停光标（齿轮）**：引擎规定鼠标悬停 `WorldFrame` 时光标被锁，`SetCursor` 不生效（wiki: SetCursor；benilla cursor.rs 亦证实世界分类器只在 WorldFrame 持鼠标焦点时写光标）。做法是叠一个**只收鼠标移动、不收点击**的全屏透明层（`SetMouseClickEnabled(false)` + `SetMouseMotionEnabled(true)`，**不要** `EnableMouse`），鼠标焦点落到层上后世界不再锁光标 → `OnEnter`/`OnLeave` 里按 `mouseover` 是否友好玩家 `SetCursor("INTERACT_CURSOR")` / `ResetCursor()`（Forever 上 SetCursor 只认 token 形式）。层在非战斗时显示、进战斗/关开关时隐藏并清光标；光标正拿着物品/法术/金钱或正在选目标时不覆盖。PlateSmith 在 Forever 1.60.1.70338 实测过同样的 motion-only 层做法。
-- **⚠️ 走过的弯路（别再犯）**：用官方 Soft Target CVar（`SoftTargetFriend=3` / `SoftTargetIconFriend=1` / `SoftTargetLowPriorityIcons=1`）会有副作用——`SoftTargetForce` 会把软目标自动设成 loose target（"走路都自动锁定玩家目标"）+ 头顶手指图标；这不是用户要的"鼠标悬停才变光标"。已回退，并在加载时按 `RogueForeverDB.softTargetBackup` 把残留 CVar 恢复原值。
-- 调试：`/rf worldmenu` 开关；`/rf worlddiag` 打印 mouseover / GetMouseFoci / 悬停层 / 光标状态。
+- **悬停齿轮光标：已放弃（⚠️ 别再试）**：
+  - 引擎规定鼠标悬停 `WorldFrame` 时光标被锁，`SetCursor` 不生效（wiki: SetCursor；benilla cursor.rs 亦证实世界分类器只在 WorldFrame 持鼠标焦点时写光标）。
+  - 试过叠**全屏透明 mouse-motion 层**（`SetMouseMotionEnabled(true)` + `SetMouseClickEnabled(false)`）让鼠标焦点落到层上：**副作用是鼠标不能控制视角、左右键全部失灵**（用户实测），因为鼠标移动/按压焦点被该层吃掉，WorldFrame 收不到。已回滚。PlateSmith 用的是**每块姓名板一个小区域**的 motion-only frame，不是全屏层——全屏层不能碰。
+  - 引擎也没有按 unit 设悬停光标的 API（`SetCursor` 只认 token 形式 `INTERACT_CURSOR` 等，但什么时候设、怎么判断"鼠标在玩家模型上"没有事件可用，靠 `UPDATE_MOUSEOVER_UNIT` 也只在鼠标指向单位时刷新）。
+- **⚠️ 走过的弯路（别再犯）**：用官方 Soft Target CVar（`SoftTargetFriend=3` / `SoftTargetIconFriend=1` / `SoftTargetLowPriorityIcons=1`）会有副作用——`SoftTargetForce` 会把软目标自动设成 loose target（"走路都自动锁定玩家目标"）+ 头顶手指图标；这不是用户要的"鼠标悬停才变光标"。已回退，并在加载时按 `RogueForeverDB.softTargetBackup` 把残留 CVar 恢复原值；另外旧版在**角色级** `config-cache.wtf` 里遗留的 `SoftTargetFriend "3"` 会在加载时被强制拉回 `0`（玩家自己设成 1/2 的不动）。
+- 调试：`/rf worldmenu` 开关；`/rf worlddiag` 打印 mouseover / GetMouseFoci / 状态。
 ## 六、连击点显示位置（已定）
 
 背景：以前连击点显示在（系统）目标头像框上；现在目标框要默认关闭，连击点需要换个地方显示。

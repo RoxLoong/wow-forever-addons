@@ -20,6 +20,7 @@ bootFrame:SetScript("OnEvent", function(_, _, name)
     RogueForeverDB.logEcho = RogueForeverDB.logEcho
     if RogueForeverDB.showCombo == nil then RogueForeverDB.showCombo = true end
     if RogueForeverDB.targetFrameHidden == nil then RogueForeverDB.targetFrameHidden = true end
+    if RogueForeverDB.playerFrameHidden == nil then RogueForeverDB.playerFrameHidden = true end
     if RogueForeverDB.worldMenu == nil then RogueForeverDB.worldMenu = true end
     RogueForever_DBReady = true
     if RogueForever_Log then
