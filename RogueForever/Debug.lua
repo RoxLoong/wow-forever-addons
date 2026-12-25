@@ -1,16 +1,18 @@
 -- Rogue Forever - 调试日志
--- 目的：不用每次手动敲 /rf probe。/rf log on 后，关键事件会自动记录到
--- RogueForeverDB.log（SavedVariables，/reload 后写盘）；/rf log show 显示，/rf log clear 清空。
--- 日志只存最近 N 条，不会无限增长。
+-- 目的：不用每次手动敲 probe / log on —— 关键事件**始终**自动记录到
+-- RogueForeverDB.log（SavedVariables，/reload 后写盘）。
+-- 默认**不向聊天框打印**（避免刷屏）；想看时 /rf log show，清空 /rf log clear。
+-- 日志只存最近 MAX 条，不会无限增长。
 local addonName, ns = ...
 
 local MAX = 300
 
 RogueForeverDB.log = RogueForeverDB.log or {}
-if RogueForeverDB.logEnabled == nil then RogueForeverDB.logEnabled = false end
+-- 可选：/rf log echo 打开后，记日志的同时也在聊天框打印（默认关）
+if RogueForeverDB.logEcho == nil then RogueForeverDB.logEcho = false end
 
 local function Now()
-    -- GetTime() 是游戏内秒数（/reload 会重置），用可读格式记录
+    -- GetTime() 是游戏内秒数（/reload 会重置），只用来标顺序
     local t = GetTime and GetTime() or 0
     return string.format("%.1f", t)
 end
@@ -21,7 +23,7 @@ local function Trim(s)
     return s
 end
 
--- 记一条日志。tag 用来分类（如 "menudiag"、"probe"）。
+-- 记一条日志（始终写本地；只有 logEcho 开着才打印到聊天框）。
 function RogueForever_Log(tag, msg)
     local entry = {
         t = Now(),
@@ -31,8 +33,7 @@ function RogueForever_Log(tag, msg)
     local log = RogueForeverDB.log
     log[#log + 1] = entry
     if #log > MAX then table.remove(log, 1) end
-    -- 聊天框里只在开启时打印（带 tag）
-    if RogueForeverDB.logEnabled then
+    if RogueForeverDB.logEcho then
         if tag == "error" then
             print("|cffff4040Rogue Forever [错误]|r " .. entry.msg)
         elseif tag == "warn" then
@@ -65,22 +66,26 @@ function RogueForever_LogClear()
     print("|cff33ff99Rogue Forever|r 日志已清空。")
 end
 
-function RogueForever_LogSet(on)
-    RogueForeverDB.logEnabled = on and true or false
-    print("|cff33ff99Rogue Forever|r 调试日志：" .. (on and "开" or "关") ..
-        "（/rf log show 查看，/rf log clear 清空）")
+-- /rf log echo on|off —— 是否同时在聊天框打印（默认关）
+function RogueForever_LogEcho(on)
+    RogueForeverDB.logEcho = on and true or false
+    print("|cff33ff99Rogue Forever|r 日志聊天框输出：" .. (on and "开" or "关") ..
+        "（记录本身始终开着，可用 /rf log show 查看）")
 end
 
--- 斜杠：/rf log on|off|show|clear
+-- 斜杠：/rf log [show|clear|echo on|echo off]
 function RogueForever_LogCommand(arg)
-    arg = (arg or ""):lower()
-    if arg == "on" then RogueForever_LogSet(true)
-    elseif arg == "off" then RogueForever_LogSet(false)
-    elseif arg == "show" then RogueForever_LogDump()
+    arg = (arg or ""):lower():match("^%s*(.-)%s*$")
+    if arg == "show" then RogueForever_LogDump()
     elseif arg == "clear" then RogueForever_LogClear()
+    elseif arg == "echo on" then RogueForever_LogEcho(true)
+    elseif arg == "echo off" then RogueForever_LogEcho(false)
+    elseif arg == "on" then RogueForever_LogEcho(true)   -- 兼容旧写法
+    elseif arg == "off" then RogueForever_LogEcho(false)
     else
-        print("|cff33ff99Rogue Forever|r 用法：/rf log on|off|show|clear（当前：" ..
-            (RogueForeverDB.logEnabled and "开" or "关") .. "，共 " .. #(RogueForeverDB.log or {}) .. " 条）")
+        print("|cff33ff99Rogue Forever|r 日志（始终自动记录，共 " .. #(RogueForeverDB.log or {}) ..
+            " 条）；聊天框输出：" .. (RogueForeverDB.logEcho and "开" or "关") ..
+            "。用法：/rf log show | /rf log clear | /rf log echo on|off")
     end
 end
 

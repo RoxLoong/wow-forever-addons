@@ -112,3 +112,8 @@ function RogueForever_HandleHidden(msg)
     end
 end
 
+-- 启动时写一条日志，方便确认插件确实加载了
+if RogueForever_Log then
+    RogueForever_Log("info", "loaded; targetFrameHidden=" .. tostring(RogueForeverDB.targetFrameHidden))
+end
+
