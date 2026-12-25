@@ -101,6 +101,8 @@ end
 
 local function Place()
     if not RogueForeverDB.showUnitMenu then Park() return end
+    -- 战斗中禁止：右键本来就是打怪，别因为鼠标划到玩家姓名板误弹菜单
+    if InCombatLockdown() then Park() return end
     -- 只给「友好、真实玩家」挂右键菜单
     if not IsFriendlyPlayer() then Park() return end
     local finder = RogueForever_FindTargetPlate
@@ -118,7 +120,13 @@ f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:RegisterEvent("NAME_PLATE_UNIT_ADDED")
 f:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
 f:RegisterEvent("UNIT_FACTION")          -- 目标变友好/敌对时重算（如脱战/PvP 标志变化）
+f:RegisterEvent("PLAYER_REGEN_DISABLED") -- 进战斗：立刻卸下（战斗中禁止）
+f:RegisterEvent("PLAYER_REGEN_ENABLED")  -- 脱战：重新判定/挂上
 f:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_REGEN_DISABLED" then
+        Park()
+        return
+    end
     local ok, err = pcall(Place)
     if not ok then
         print("|cffff4040Rogue Forever (UnitMenu) 错误|r " .. tostring(err))
