@@ -8,6 +8,8 @@
 --   * 只在鼠标焦点是「世界」时生效（GetMouseFoci 为空或 WorldFrame）→ 点 UI 不会误触发。
 --   * 用按下→抬起的光标位移判断「点击 vs 拖动转镜头」。
 --   * 战斗中不弹（在战斗中弹菜单没有意义，也避免干扰）。
+--   * 悬停光标（INTERACT_CURSOR）不在这里做：官方没有“按 unit 设悬停光标”的 API，
+--     用 SetCursor 会被引擎每帧覆盖，轮询/重设都是不稳定 hack，已放弃（见 worlddiag）。
 local addonName, ns = ...
 
 -- 注意：文件加载时 SavedVariables 还没读进来（要到 ADDON_LOADED 才有），
@@ -118,116 +120,15 @@ local function OnMouseUp(_, button)
     OpenUnitMenu("mouseover")
 end
 
--- ---------------------------------------------------------------------------
--- 悬停光标：鼠标指到「友好真实玩家」的 3D 模型上时，把光标换成暴雪的「可交互」光标
--- （跟指到可交互 NPC 上时一样，INTERACT_CURSOR）；移开/进战斗/关掉开关时恢复。
---
--- 游戏引擎会在鼠标移动时把光标重置回默认的「手」，所以只在 UPDATE_MOUSEOVER_UNIT 里
--- SetCursor 一次会被立刻覆盖（表现是“闪一下又变回去”）。
--- 这里改为：悬停期间用 OnUpdate 每 0.05s 重新 SetCursor；**不悬停时不挂 OnUpdate**
--- （没有悬停就没有每帧回调，零开销）。
--- 若光标正拿着物品/法术/金币（拾取、拖拽、目标选择中），不覆盖游戏自己的光标。
--- ---------------------------------------------------------------------------
-local hoverCursorSet = false
-local hoverOnUpdate = false
-local hoverTick = 0
-
-local function HasBusyCursor()
-    local ok, v = pcall(CursorHasItem)
-    if ok and v == true then return true end
-    ok, v = pcall(CursorHasSpell)
-    if ok and v == true then return true end
-    ok, v = pcall(CursorHasMoney)
-    if ok and v == true then return true end
-    ok, v = pcall(SpellIsTargeting)
-    if ok and v == true then return true end
-    return false
-end
-
-local function SetInteractCursor()
-    if type(SetCursor) ~= "function" then return end
-    local ok = pcall(SetCursor, "INTERACT_CURSOR")
-    if ok then hoverCursorSet = true end
-end
-
-local function ClearInteractCursor()
-    if not hoverCursorSet then return end
-    hoverCursorSet = false
-    if type(ResetCursor) == "function" then pcall(ResetCursor) end
-end
-
-local function WantsHoverCursor()
-    if not Enabled() then return false end
-    if InCombatLockdown() then return false end
-    if not OverWorld() then return false end
-    local okE, exists = pcall(UnitExists, "mouseover")
-    if not okE or exists ~= true then return false end
-    return IsFriendlyPlayerUnit("mouseover")
-end
-
--- 每帧回调（只在悬停期间挂）
-local function TickHoverCursor(_, dt)
-    hoverTick = hoverTick + dt
-    if hoverTick < 0.05 then return end
-    hoverTick = 0
-    local want = WantsHoverCursor()
-    if want then
-        if not HasBusyCursor() then SetInteractCursor() else hoverCursorSet = false end
-    else
-        -- 不再悬停：清光标 + 摘掉 OnUpdate
-        if hoverCursorSet then ClearInteractCursor() end
-        if hoverOnUpdate then
-            hoverOnUpdate = false
-            f:SetScript("OnUpdate", nil)
-        end
-    end
-end
-
-local function StartHoverOnUpdate()
-    if hoverOnUpdate then return end
-    hoverOnUpdate = true
-    hoverTick = 0
-    f:SetScript("OnUpdate", TickHoverCursor)
-end
-
-local function StopHoverOnUpdate()
-    if not hoverOnUpdate then return end
-    hoverOnUpdate = false
-    hoverTick = 0
-    f:SetScript("OnUpdate", nil)
-end
-
--- 事件来时立即尝试一次（不用等下一帧）
-local function ApplyHoverCursor()
-    hoverTick = 0
-    local want = WantsHoverCursor()
-    if want then
-        if not HasBusyCursor() then SetInteractCursor() else hoverCursorSet = false end
-        StartHoverOnUpdate()
-    else
-        if hoverCursorSet then ClearInteractCursor() end
-        StopHoverOnUpdate()
-    end
-end
-
 f = CreateFrame("Frame")
 f:RegisterEvent("GLOBAL_MOUSE_DOWN")
 f:RegisterEvent("GLOBAL_MOUSE_UP")
-f:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
-f:RegisterEvent("PLAYER_REGEN_DISABLED")
-f:RegisterEvent("PLAYER_REGEN_ENABLED")
 f:SetScript("OnEvent", function(_, event, button)
     local ok, err
     if event == "GLOBAL_MOUSE_DOWN" then
         ok, err = pcall(OnMouseDown, _, button)
     elseif event == "GLOBAL_MOUSE_UP" then
         ok, err = pcall(OnMouseUp, _, button)
-    elseif event == "UPDATE_MOUSEOVER_UNIT" then
-        ok, err = pcall(ApplyHoverCursor)
-    elseif event == "PLAYER_REGEN_DISABLED" then
-        ok, err = pcall(ClearInteractCursor); if ok then ok, err = pcall(StopHoverOnUpdate) end
-    else -- PLAYER_REGEN_ENABLED
-        ok, err = pcall(ApplyHoverCursor)
     end
     if not ok then Log("error", "WorldMenu event " .. tostring(event) .. ": " .. tostring(err)) end
 end)
@@ -235,7 +136,6 @@ end)
 -- 对外
 function RogueForever_ToggleWorldMenu()
     RogueForeverDB.worldMenu = not Enabled()
-    if not Enabled() then ClearInteractCursor() else ApplyHoverCursor() end
     print("|cff33ff99Rogue Forever|r 玩家 3D 模型右键菜单：" .. (Enabled() and "开" or "关"))
 end
 
