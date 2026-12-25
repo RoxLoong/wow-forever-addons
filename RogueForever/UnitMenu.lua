@@ -1,15 +1,16 @@
 -- Rogue Forever - 友好玩家姓名板右键菜单
 -- 背景：暴雪 TargetFrame 被藏了，挂它身上的「右键 → 交易/组队/邀请…」菜单也没了。
--- 结论：**只给友好可交互的真实玩家**挂右键菜单（怪不需要；敌对右键在模型上本来就是攻击）。
--- 做法：在「当前目标的姓名板」上盖一个透明安全按钮：
---   右键 = 暴雪单位菜单（*type2 = "togglemenu"）
---   左键 = 选中该单位（*type1 = "target"）
+-- 结论：**只给友好可交互的真实玩家**挂右键菜单；战斗中禁止（防止右键打怪误点到玩家）。
 --
--- 安全按钮的注意事项（WoW 的“保护代码”限制）：
---   * SetAttribute / RegisterForClicks 只能在脱战时做 → 登录时一次设好，永不改。
---   * Show/Hide 在战斗中对保护框体受限 → 我们**不 Hide/Show**，改为
---     “挂上：贴到姓名板 + alpha 1；卸下：移到屏幕外 + alpha 0”。
---     SetParent / SetPoint / SetAlpha / SetFrameLevel 在战斗中都是允许的。
+-- 实现：在「当前目标的姓名板」上盖一个透明按钮（普通 Button，非 SecureUnitButtonTemplate）。
+--   * 右键 → 打开暴雪单位菜单
+--   * 左键 → 选中该单位
+--   * 鼠标悬停 → 显示「可交互」光标（INTERACT_CURSOR）
+--
+-- 为什么不用 SecureUnitButtonTemplate + *type2="togglemenu"：
+--   Forever(12.0 引擎) 的 SecureUnitButton_OnClick 会先查 C_ClickBindings.GetBindingType，
+--   若该键没有 Click Binding 绑定，expectBinding 的 type 会被直接 return —— 右键毫无反应。
+--   战斗外本来就不受保护代码限制，普通 Button 直接调 TargetFrame_OpenMenu 更可靠。
 local addonName, ns = ...
 
 if RogueForeverDB.showUnitMenu == nil then RogueForeverDB.showUnitMenu = true end
@@ -31,29 +32,46 @@ local function IsFriendlyPlayer()
     return true
 end
 
+-- 打开暴雪的单位右键菜单，优先复用游戏自己的 TargetFrame_OpenMenu（它按单位类型选 which）。
+local function OpenUnitMenu()
+    if type(TargetFrame_OpenMenu) == "function" then
+        local ok = pcall(TargetFrame_OpenMenu, btn)
+        if ok then return end
+    end
+    if type(UnitPopup_OpenMenu) ~= "function" then return end
+    local which = "PLAYER"
+    if type(UnitInRaid) == "function" and UnitInRaid("target") then
+        which = "RAID_PLAYER"
+    elseif type(UnitInParty) == "function" and UnitInParty("target") then
+        which = "PARTY"
+    end
+    pcall(UnitPopup_OpenMenu, which, { fromTargetFrame = true, ownerFrame = btn, unit = "target" })
+end
+
 -- 鼠标停在姓名板上时，把光标换成暴雪的「可交互」光标（跟移动到可交互 NPC 上时一样）。
--- 永服（Forever）里 SetCursor 认的是 token 形式（INTERACT_CURSOR 等）；战斗里不改光标。
 local function OnEnter()
     if not currentPlate then return end
-    if InCombatLockdown() then return end
     pcall(SetCursor, "INTERACT_CURSOR")
 end
 
 local function OnLeave()
-    if InCombatLockdown() then return end
     if type(ResetCursor) == "function" then pcall(ResetCursor) end
 end
 
 local function GetBtn()
     if not btn then
-        btn = CreateFrame("Button", "RogueForeverUnitMenuButton", UIParent, "SecureUnitButtonTemplate")
-        btn:SetAttribute("unit", "target")
-        btn:SetAttribute("*type1", "target")       -- 左键：选中该单位
-        btn:SetAttribute("*type2", "togglemenu")   -- 右键：暴雪单位菜单
+        btn = CreateFrame("Button", "RogueForeverUnitMenuButton", UIParent)
         btn:RegisterForClicks("AnyUp")
         btn:EnableMouse(true)
         btn:SetScript("OnEnter", OnEnter)
         btn:SetScript("OnLeave", OnLeave)
+        btn:SetScript("OnClick", function(_, button)
+            if button == "RightButton" then
+                OpenUnitMenu()
+            elseif button == "LeftButton" then
+                pcall(TargetUnit, "target")
+            end
+        end)
         btn:SetAlpha(0)
         btn:SetPoint("CENTER", UIParent, "CENTER", 0, -10000)   -- 先放到屏幕外
         btn:SetSize(10, 10)
@@ -61,10 +79,9 @@ local function GetBtn()
     return btn
 end
 
--- 登录时（脱战）就把按钮和安全属性建好；战斗里才首次 Attach 也不会去动安全属性
 GetBtn()
 
--- 没有要挂的目标时：按钮移到屏幕外（不 Hide——Hide 在战斗中受限）
+-- 没有要挂的目标时：按钮移到屏幕外
 local function Park()
     if not btn then return end
     local ok, err = pcall(function()
@@ -149,3 +166,16 @@ function RogueForever_UnitMenuState()
     return RogueForeverDB.showUnitMenu, currentPlate ~= nil
 end
 
+-- 调试：/rf menudiag
+function RogueForever_MenuDiag()
+    print("|cff33ff99Rogue Forever menudiag|r")
+    print("  TargetFrame_OpenMenu:", type(TargetFrame_OpenMenu), " UnitPopup_OpenMenu:", type(UnitPopup_OpenMenu))
+    print("  friendlyPlayer:", tostring(IsFriendlyPlayer()), " inCombat:", tostring(InCombatLockdown()))
+    print("  btn:", tostring(btn ~= nil), " shown:", tostring(btn and btn:IsShown()),
+        " alpha:", tostring(btn and btn:GetAlpha()))
+    if btn then
+        print("  btn parent:", tostring(btn:GetParent() and btn:GetParent():GetName()),
+            " mouse:", tostring(btn:IsMouseEnabled()), " visible:", tostring(btn:IsVisible()))
+    end
+    print("  currentPlate:", tostring(currentPlate ~= nil), " showUnitMenu:", tostring(RogueForeverDB.showUnitMenu))
+end

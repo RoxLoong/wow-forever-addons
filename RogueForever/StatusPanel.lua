@@ -165,6 +165,10 @@ local function HandleCommand(msg)
         if RogueForever_ToggleUnitMenu then RogueForever_ToggleUnitMenu() end
         return
     end
+    if m == "menudiag" then
+        if RogueForever_MenuDiag then RogueForever_MenuDiag() end
+        return
+    end
     RogueForever_TogglePanel()
 end
 
