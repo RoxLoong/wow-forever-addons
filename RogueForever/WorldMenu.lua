@@ -117,22 +117,69 @@ local function OnMouseUp(_, button)
     OpenUnitMenu("mouseover")
 end
 
+-- ---------------------------------------------------------------------------
+-- 悬停光标：鼠标指到「友好真实玩家」的 3D 模型上时，把光标换成暴雪的「可交互」光标
+-- （跟指到可交互 NPC 上时一样，INTERACT_CURSOR）；移开/进战斗/关掉开关时恢复。
+-- 用 UPDATE_MOUSEOVER_UNIT 事件（mouseover 单位变化时触发，进/出都会）。
+-- ---------------------------------------------------------------------------
+local hoverCursorSet = false
+
+local function SetInteractCursor()
+    if type(SetCursor) ~= "function" then return end
+    local ok = pcall(SetCursor, "INTERACT_CURSOR")
+    if ok then hoverCursorSet = true end
+end
+
+local function ClearInteractCursor()
+    if not hoverCursorSet then return end
+    hoverCursorSet = false
+    if type(ResetCursor) == "function" then pcall(ResetCursor) end
+end
+
+local function WantsHoverCursor()
+    if not Enabled() then return false end
+    if InCombatLockdown() then return false end
+    if not OverWorld() then return false end
+    local okE, exists = pcall(UnitExists, "mouseover")
+    if not okE or exists ~= true then return false end
+    return IsFriendlyPlayerUnit("mouseover")
+end
+
+local function ApplyHoverCursor()
+    local want = WantsHoverCursor()
+    if want and not hoverCursorSet then
+        SetInteractCursor()
+    elseif not want and hoverCursorSet then
+        ClearInteractCursor()
+    end
+end
+
 local f = CreateFrame("Frame")
 f:RegisterEvent("GLOBAL_MOUSE_DOWN")
 f:RegisterEvent("GLOBAL_MOUSE_UP")
+f:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
+f:RegisterEvent("PLAYER_REGEN_DISABLED")
+f:RegisterEvent("PLAYER_REGEN_ENABLED")
 f:SetScript("OnEvent", function(_, event, button)
     local ok, err
     if event == "GLOBAL_MOUSE_DOWN" then
         ok, err = pcall(OnMouseDown, _, button)
-    else
+    elseif event == "GLOBAL_MOUSE_UP" then
         ok, err = pcall(OnMouseUp, _, button)
+    elseif event == "UPDATE_MOUSEOVER_UNIT" then
+        ok, err = pcall(ApplyHoverCursor)
+    elseif event == "PLAYER_REGEN_DISABLED" then
+        ok, err = pcall(ClearInteractCursor)
+    else -- PLAYER_REGEN_ENABLED
+        ok, err = pcall(ApplyHoverCursor)
     end
-    if not ok then Log("error", "WorldMenu event: " .. tostring(err)) end
+    if not ok then Log("error", "WorldMenu event " .. tostring(event) .. ": " .. tostring(err)) end
 end)
 
 -- 对外
 function RogueForever_ToggleWorldMenu()
     RogueForeverDB.worldMenu = not Enabled()
+    if not Enabled() then ClearInteractCursor() else ApplyHoverCursor() end
     print("|cff33ff99Rogue Forever|r 玩家 3D 模型右键菜单：" .. (Enabled() and "开" or "关"))
 end
 
