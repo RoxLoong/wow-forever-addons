@@ -69,17 +69,17 @@
 - Edit Mode 打开时不 park，`C_Timer.After(0.25)` 重试。
 - 开关做成 SavedVariable，默认开；关闭后需 `/reload` 才完全恢复。
 
-## 五·补：玩家 3D 模型右键菜单（WorldMenu.lua）
+## 五·补：玩家 3D 模型悬停齿轮光标 + 右键菜单（WorldMenu.lua）
 
 藏掉 TargetFrame 后，「对友好玩家右键 → 交易/组队/邀请/密语/决斗…」的入口没了，所以：
 
 - **右键菜单**：监听 `GLOBAL_MOUSE_DOWN` / `GLOBAL_MOUSE_UP`，在「世界」上（`GetMouseFoci` 为空或 `WorldFrame`）右键一个**友好真实玩家**（`UnitIsPlayer` + `UnitIsFriend` + 非敌对、非自己），且按下→抬起位移不超过阈值（不是拖动转镜头），就调暴雪 `UnitPopup_OpenMenu(which, {unit="mouseover", name=UnitName(...), ownerFrame=UIParent})`（`which` 按 RAID_PLAYER / PARTY / PLAYER 判断）。战斗中不弹。
-- **悬停齿轮光标：已放弃（⚠️ 别再试）**：
-  - 引擎规定鼠标悬停 `WorldFrame` 时光标被锁，`SetCursor` 不生效（wiki: SetCursor；benilla cursor.rs 亦证实世界分类器只在 WorldFrame 持鼠标焦点时写光标）。
-  - 试过叠**全屏透明 mouse-motion 层**（`SetMouseMotionEnabled(true)` + `SetMouseClickEnabled(false)`）让鼠标焦点落到层上：**副作用是鼠标不能控制视角、左右键全部失灵**（用户实测），因为鼠标移动/按压焦点被该层吃掉，WorldFrame 收不到。已回滚。PlateSmith 用的是**每块姓名板一个小区域**的 motion-only frame，不是全屏层——全屏层不能碰。
-  - 引擎也没有按 unit 设悬停光标的 API（`SetCursor` 只认 token 形式 `INTERACT_CURSOR` 等，但什么时候设、怎么判断"鼠标在玩家模型上"没有事件可用，靠 `UPDATE_MOUSEOVER_UNIT` 也只在鼠标指向单位时刷新）。
-- **⚠️ 走过的弯路（别再犯）**：用官方 Soft Target CVar（`SoftTargetFriend=3` / `SoftTargetIconFriend=1` / `SoftTargetLowPriorityIcons=1`）会有副作用——`SoftTargetForce` 会把软目标自动设成 loose target（"走路都自动锁定玩家目标"）+ 头顶手指图标；这不是用户要的"鼠标悬停才变光标"。已回退，并在加载时按 `RogueForeverDB.softTargetBackup` 把残留 CVar 恢复原值；另外旧版在**角色级** `config-cache.wtf` 里遗留的 `SoftTargetFriend "3"` 会在加载时被强制拉回 `0`（玩家自己设成 1/2 的不动）。
-- 调试：`/rf worldmenu` 开关；`/rf worlddiag` 打印 mouseover / GetMouseFoci / 状态。
+- **悬停齿轮光标（现行做法，✅ 别再用全屏层）**：`OnUpdate` 里**每帧**对友好玩家 `SetCursor("INTERACT_CURSOR")`，离开/进战斗/拿东西/选目标/转镜头时不设并 `ResetCursor()` 一次。
+  - 为什么必须每帧：引擎在鼠标悬停世界时**每帧**都会把光标写回它自己的默认（普通指针）——只靠 `UPDATE_MOUSEOVER_UNIT` SetCursor 一次会被立刻覆盖。LairWatch `Cursor.lua`（Forever 同类客户端）注释原话："The game sets its own cursor back whenever it changes it, so this sets it again each frame"；SurvivorUI 也每帧调 SetCursor。之前用 0.05s 节流（`OnUpdate` 每 50ms）也是这个原因失败——间隔不够密。
+  - 判断"鼠标在玩家模型上"仍靠 `mouseover`（`UnitExists("mouseover")` + `UnitIsPlayer` + `UnitIsFriend` + 非敌对、非自己）+ `GetMouseFoci()[1] == WorldFrame`（鼠标焦点在世界，不在 UI）。
+  - **⚠️ 走过的弯路（别再试）：全屏透明 mouse-motion 层**（`SetMouseMotionEnabled(true)` + `SetMouseClickEnabled(false)`）——它把鼠标移动/按压焦点从 WorldFrame 抢走 → **鼠标不能控制视角、左右键全失灵**（用户实测，已回滚）。PlateSmith 用的是**每块姓名板一个小区域**的 motion-only frame，不是全屏层。
+  - **⚠️ 走过的弯路（别再试）：官方 Soft Target CVar**（`SoftTargetFriend=3` / `SoftTargetIconFriend=1` / `SoftTargetLowPriorityIcons=1`）——`SoftTargetForce` 会把软目标自动设成 loose target（"走路都自动锁定玩家目标"）+ 头顶手指图标；不是"鼠标悬停才变光标"。已回退，并在加载时按 `RogueForeverDB.softTargetBackup` 把残留 CVar 恢复原值；旧版在**角色级** `config-cache.wtf` 里遗留的 `SoftTargetFriend "3"` 会在加载时被强制拉回 `0`（玩家自己设成 1/2 的不动）。
+- 调试：`/rf worldmenu` 开关（含悬停光标）；`/rf worlddiag` 打印 mouseover / GetMouseFoci / hoverActive / wantsHover / hasBusyCursor / 状态。
 ## 六、连击点显示位置（已定）
 
 背景：以前连击点显示在（系统）目标头像框上；现在目标框要默认关闭，连击点需要换个地方显示。

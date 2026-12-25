@@ -8,8 +8,11 @@
 --   * 只在鼠标焦点是「世界」时弹菜单（GetMouseFoci 为空或 WorldFrame）→ 点 UI 不会误触发。
 --   * 用按下→抬起的光标位移判断「点击 vs 拖动转镜头」。
 --   * 战斗中不弹（在战斗中弹菜单没有意义，也避免干扰）。
---   * 悬停齿轮光标已放弃：叠全屏透明 mouse-motion 层会让引擎把鼠标移动焦点交给该层，
---     导致视角不能拖动、左右键失灵（实测）。引擎也没有按 unit 设悬停光标的 API。
+--   * 悬停齿轮光标（见下）：用 OnUpdate **每帧**重申 SetCursor("INTERACT_CURSOR") ——
+--     引擎每帧都会把世界上的光标写回它自己的（Point），所以每帧重设才会“粘住”。
+--     （The game sets its own cursor back whenever it changes it, so this sets it again
+--       each frame —— LairWatch Cursor.lua 在 Forever 同类客户端上验证过。）
+--     **不要**叠全屏透明 mouse-motion 层：那会抢走鼠标移动焦点，导致视角不能拖、左右键失灵。
 --
 -- 另外：清理旧版（eba8884）Soft Target 方案残留的 CVar —— 见 RestoreLegacySoftTargetCVars。
 local addonName, ns = ...
@@ -122,6 +125,74 @@ local function OnMouseUp(_, button)
 end
 
 -- ---------------------------------------------------------------------------
+-- 悬停齿轮光标：鼠标指到「友好真实玩家」的 3D 模型上 → 光标变成可交互的齿轮
+-- （INTERACT_CURSOR，跟指到可交互 NPC 一样的图标）；移开/进战斗/关开关时恢复。
+--
+-- 关键：引擎在鼠标悬停世界时，**每帧**都会把光标写回它自己的默认（普通指针），
+-- 所以只在 UPDATE_MOUSEOVER_UNIT 里 SetCursor 一次会被立刻覆盖 —— 必须每帧重申
+-- （LairWatch Cursor.lua 在 Forever 同类客户端上验证过；SurvivorUI 也每帧调）。
+-- 注意：**不要**用全屏透明 mouse-motion 层去绕“锁光标”：那会抢走鼠标移动焦点，
+-- 导致视角不能拖、左右键失灵（实测过，已回滚）。
+-- ---------------------------------------------------------------------------
+local hoverActive = false   -- 上一帧我们有没有把光标设成齿轮（离开时要复位）
+
+local function HasBusyCursor()
+    if type(CursorHasItem) == "function" then
+        local ok, v = pcall(CursorHasItem)
+        if ok and v == true then return true end
+    end
+    if type(CursorHasSpell) == "function" then
+        local ok, v = pcall(CursorHasSpell)
+        if ok and v == true then return true end
+    end
+    if type(CursorHasMoney) == "function" then
+        local ok, v = pcall(CursorHasMoney)
+        if ok and v == true then return true end
+    end
+    if type(SpellIsTargeting) == "function" then
+        local ok, v = pcall(SpellIsTargeting)
+        if ok and v == true then return true end
+    end
+    return false
+end
+
+-- 现在该不该把光标设成齿轮
+local function WantsHoverCursor()
+    if not Enabled() then return false end
+    if InCombatLockdown() then return false end
+    local okE, exists = pcall(UnitExists, "mouseover")
+    if not okE or exists ~= true then return false end
+    if not IsFriendlyPlayerUnit("mouseover") then return false end
+    if not OverWorld() then return false end
+    if type(IsMouselooking) == "function" then
+        local okL, looking = pcall(IsMouselooking)
+        if okL and looking == true then return false end   -- 转镜头时光标本来就隐藏
+    end
+    if HasBusyCursor() then return false end   -- 拿着物品/法术/金币、正在选目标：让游戏自己画
+    return true
+end
+
+local hoverErrLogged = false
+
+local function TickHoverCursor()
+    -- 整个判断包一层 pcall：战斗中单位信息可能是 secret 值，比较时可能报错 → 当“不需要”处理
+    local okW, want = pcall(WantsHoverCursor)
+    if okW and want then
+        if type(SetCursor) == "function" then
+            local ok, err = pcall(SetCursor, "INTERACT_CURSOR")
+            if not ok and not hoverErrLogged then
+                hoverErrLogged = true
+                Log("error", "WorldMenu SetCursor: " .. tostring(err))
+            end
+        end
+        hoverActive = true
+    elseif hoverActive then
+        hoverActive = false
+        if type(ResetCursor) == "function" then pcall(ResetCursor) end
+    end
+end
+
+-- ---------------------------------------------------------------------------
 -- 清理旧版（eba8884）Soft Target 方案残留的 CVar。
 -- 旧版把 SoftTargetFriend=3 / SoftTargetIconFriend=1 / SoftTargetLowPriorityIcons=1
 -- 写进 config-cache.wtf（已落盘），并把这些键的原值存在 RogueForeverDB.softTargetBackup。
@@ -204,10 +275,26 @@ f:SetScript("OnEvent", function(_, event, arg1)
     if not ok then Log("error", "WorldMenu event " .. tostring(event) .. ": " .. tostring(err)) end
 end)
 
+-- 每帧重申悬停齿轮光标（见上：引擎每帧都会把世界上的光标写回默认）
+-- 注意：不用 EnableMouse / 透明层 —— 这里只 SetCursor，不碰鼠标焦点/点击/移动。
+f:SetScript("OnUpdate", function()
+    local ok, err = pcall(TickHoverCursor)
+    if not ok then
+        if not hoverErrLogged then
+            hoverErrLogged = true
+            Log("error", "WorldMenu OnUpdate: " .. tostring(err))
+        end
+    end
+end)
+
 -- 对外
 function RogueForever_ToggleWorldMenu()
     RogueForeverDB.worldMenu = not Enabled()
-    print("|cff33ff99Rogue Forever|r 玩家 3D 模型右键菜单：" .. (Enabled() and "开" or "关"))
+    if not Enabled() and hoverActive then
+        hoverActive = false
+        if type(ResetCursor) == "function" then pcall(ResetCursor) end
+    end
+    print("|cff33ff99Rogue Forever|r 玩家 3D 模型悬停光标/右键菜单：" .. (Enabled() and "开" or "关"))
 end
 
 function RogueForever_WorldMenuState()
@@ -225,6 +312,8 @@ function RogueForever_WorldDiag()
         " isFriend:", tostring(UnitIsFriend("player", "mouseover")),
         " canAttack:", tostring(UnitCanAttack("player", "mouseover")))
     print("  GetMouseFoci[1]:", tostring(first), " isWorld:", tostring(first == nil or first == WorldFrame))
+    print("  hoverActive:", tostring(hoverActive), " wantsHover:", tostring(WantsHoverCursor()),
+        " busyCursor:", tostring(HasBusyCursor()))
     print("  UnitPopup_OpenMenu:", type(UnitPopup_OpenMenu), " InCombat:", tostring(InCombatLockdown()),
         " worldMenu:", tostring(RogueForeverDB.worldMenu), " enabled:", tostring(Enabled()))
 end
