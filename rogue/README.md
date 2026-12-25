@@ -69,7 +69,14 @@
 - Edit Mode 打开时不 park，`C_Timer.After(0.25)` 重试。
 - 开关做成 SavedVariable，默认开；关闭后需 `/reload` 才完全恢复。
 
+## 五·补：玩家 3D 模型的悬停光标 + 右键菜单（WorldMenu.lua）
 
+藏掉 TargetFrame 后，「对友好玩家右键 → 交易/组队/邀请/密语/决斗…」的入口没了，所以：
+
+- **右键菜单**：监听 `GLOBAL_MOUSE_DOWN` / `GLOBAL_MOUSE_UP`，在「世界」上（`GetMouseFoci` 为空或 `WorldFrame`）右键一个**友好真实玩家**（`UnitIsPlayer` + `UnitIsFriend` + 非敌对、非自己），且按下→抬起位移不超过阈值（不是拖动转镜头），就调暴雪 `UnitPopup_OpenMenu(which, {unit="mouseover", name=UnitName(...), ownerFrame=UIParent})`（`which` 按 RAID_PLAYER / PARTY / PLAYER 判断）。战斗中不弹。
+- **悬停光标（齿轮）**：引擎规定鼠标悬停 `WorldFrame` 时光标被锁，`SetCursor` 不生效（wiki: SetCursor；benilla cursor.rs 亦证实世界分类器只在 WorldFrame 持鼠标焦点时写光标）。做法是叠一个**只收鼠标移动、不收点击**的全屏透明层（`SetMouseClickEnabled(false)` + `SetMouseMotionEnabled(true)`，**不要** `EnableMouse`），鼠标焦点落到层上后世界不再锁光标 → `OnEnter`/`OnLeave` 里按 `mouseover` 是否友好玩家 `SetCursor("INTERACT_CURSOR")` / `ResetCursor()`（Forever 上 SetCursor 只认 token 形式）。层在非战斗时显示、进战斗/关开关时隐藏并清光标；光标正拿着物品/法术/金钱或正在选目标时不覆盖。PlateSmith 在 Forever 1.60.1.70338 实测过同样的 motion-only 层做法。
+- **⚠️ 走过的弯路（别再犯）**：用官方 Soft Target CVar（`SoftTargetFriend=3` / `SoftTargetIconFriend=1` / `SoftTargetLowPriorityIcons=1`）会有副作用——`SoftTargetForce` 会把软目标自动设成 loose target（"走路都自动锁定玩家目标"）+ 头顶手指图标；这不是用户要的"鼠标悬停才变光标"。已回退，并在加载时按 `RogueForeverDB.softTargetBackup` 把残留 CVar 恢复原值。
+- 调试：`/rf worldmenu` 开关；`/rf worlddiag` 打印 mouseover / GetMouseFoci / 悬停层 / 光标状态。
 ## 六、连击点显示位置（已定）
 
 背景：以前连击点显示在（系统）目标头像框上；现在目标框要默认关闭，连击点需要换个地方显示。
@@ -84,7 +91,8 @@
 
 - 目的：连击点在施法条之上（施法条在血条下方，互不干扰），并且**空状态也保留位置**，避免出现/消失时版面跳动。
 - 效果：姓名板血条上方固定一行 5 个 pip；0 星时显示空的（暗），1~5 星点亮。目标换人/无目标时隐藏这一行（它是"目标的"信息）。
-- 实现参考：DaylightUI `Nameplates/Combo.lua`（5 个 pip，每个 `StatusBar` `SetMinMaxValues(i-1,i)`+`SetValue(GetComboPoints("player","target"))`，secret 安全；行跟着当前目标 plate 走）+ `Combo.Lift` 抬名字；我们用"始终占位"就不需要抬名字/让位。
+- 实现参考：DaylightUI `Nameplates/Combo.lua`（5 个 pip，每个 `StatusBar` `SetMinMaxValues(i-1,i)`+`SetValue(GetComboPoints("player","target"))`，secret 安全；行跟着当前目标 plate 走）+ `Combo.Lift` 抬名字；我们"始终占位"是指 0/1 星之间版面不跳动，但名字仍要上抬以让出连击点行（血条上方只有 2px 间距）。
+- 实现细节：名字原来紧贴血条上方（名字底 = 血条顶 + 2，Thin/AboveHealthBar 样式），连击点行（高 6 + 间距 2）插在中间，所以把名字往上抬 8px；用 `AdjustPointsOffset(0, +8)` 改偏移（**不能**用 `GetPoint` 读锚点：战斗中姓名板子区域是 restricted region，测量会报 `Can't measure restricted regions`）。暴雪 `UpdateAnchors()` 会重置名字锚点，用 `hooksecurefunc(uf,"UpdateAnchors", ...)` 在重置后再抬一次；换目标时把上一块的名字恢复（`AdjustPointsOffset(0, -8)`）。Modern/Block 样式名字在血条内，不用抬。
 - 血条上方 = 不碰施法条；"空状态始终占位" = 不让姓名板版面在 0/1 星之间跳动。
 
 ## 四、Step 1 完成后再讨论
