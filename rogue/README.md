@@ -91,13 +91,17 @@
 - 参考事件：`COMBO_TARGET_CHANGED`、`UNIT_POWER_FREQUENT`（player）、`PLAYER_TARGET_CHANGED`、`NAME_PLATE_UNIT_ADDED/REMOVED`。
 
 
-### 定案：连击点放到目标姓名板「血条上方（名字下面）」，且**始终占位**
+### 定案：连击点放到目标姓名板「血条正下方」，且**始终占位**
 
-- 目的：连击点在施法条之上（施法条在血条下方，互不干扰），并且**空状态也保留位置**，避免出现/消失时版面跳动。
-- 效果：姓名板血条上方固定一行 5 个 pip；0 星时显示空的（暗），1~5 星点亮。目标换人/无目标时隐藏这一行（它是"目标的"信息）。
-- 实现参考：DaylightUI `Nameplates/Combo.lua`（5 个 pip，每个 `StatusBar` `SetMinMaxValues(i-1,i)`+`SetValue(GetComboPoints("player","target"))`，secret 安全；行跟着当前目标 plate 走）+ `Combo.Lift` 抬名字；我们"始终占位"是指 0/1 星之间版面不跳动，但名字仍要上抬以让出连击点行（血条上方只有 2px 间距）。
-- 实现细节：名字原来紧贴血条上方（名字底 = 血条顶 + 2，Thin/AboveHealthBar 样式），连击点行（高 6 + 间距 2）插在中间，所以把名字往上抬 8px；用 `AdjustPointsOffset(0, +8)` 改偏移（**不能**用 `GetPoint` 读锚点：战斗中姓名板子区域是 restricted region，测量会报 `Can't measure restricted regions`）。暴雪 `UpdateAnchors()` 会重置名字锚点，用 `hooksecurefunc(uf,"UpdateAnchors", ...)` 在重置后再抬一次；换目标时把上一块的名字恢复（`AdjustPointsOffset(0, -8)`）。Modern/Block 样式名字在血条内，不用抬。
-- 血条上方 = 不碰施法条；"空状态始终占位" = 不让姓名板版面在 0/1 星之间跳动。
+- 效果：姓名板血条下方固定一行 5 个 pip；0 星时显示空的（暗），1~5 星点亮。目标换人/无目标时隐藏这一行（它是"目标的"信息）。
+- 实现参考：DaylightUI `Nameplates/Combo.lua`（5 个 pip，每个 `StatusBar` `SetMinMaxValues(i-1,i)`+`SetValue(GetComboPoints("player","target"))`，secret 安全；行跟着当前目标 plate 走）。
+- 实现细节：行锚在血条正下方（`TOPLEFT hp BOTTOMLEFT 0 -2` / `TOPRIGHT hp BOTTOMRIGHT 0 -2`），高 6；横向 5 个 pip 均分血条宽度。
+- 施法条让位：怪物施法条也在血条下方（`CastBarsContainer` 锚在 `plate BOTTOM`，里面 `castBar`+`Icon` 高 10+12=22），所以要把它整体下移 8px（`ROW_H + GAP`）：
+  - 用 `AdjustPointsOffset(0, ±8)` 挪（**不能**用 `GetPoint` 读锚点：战斗中姓名板子区域是 restricted region，测量会报 `Can't measure restricted regions`）。
+  - 各样式锚点关系（`NamePlateCastingBarMixin:ApplyStyleAndAnchoring`）：默认样式 `Icon` 锚 `CastBarsContainer`、条锚 `Icon` 顶 → 条 + `Icon` 都挪；`spellNameInsideCastBar`（Block/CastFocus）`Icon` 锚在条上、跟条走 → 只挪条；Classic `Border` 锚 `CastBarsContainer` 居中、`Icon` 锚 `Border` → 条 + `Border` 都挪。
+  - 暴雪 `UpdateAnchors()` 会 `ClearAllPoints` 重设锚点（换目标复用同一块姓名板、改样式/大小 CVar、debuff padding 变化等）→ 用 `hooksecurefunc(uf, "UpdateAnchors", ...)` 在重设后再挪一次；换目标/无目标时把上一块施法条恢复（`AdjustPointsOffset(0, +8)`）。
+  - 不再有「战斗中跳过」的限制（旧版 `if not InCombatLockdown()` 会导致战斗中永不生效，且旧版还依赖 GetPoint 测量 → 报错），现在战斗中也能用。
+- "空状态始终占位" = 不让姓名板版面在 0/1 星之间跳动。
 
 ## 四、Step 1 完成后再讨论
 

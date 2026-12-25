@@ -1,22 +1,20 @@
 -- Rogue Forever - 连击点显示（目标姓名板）
 -- 5 个 pip 始终占位（0 星为空，1~5 星点亮），跟着"当前目标"的姓名板走。
--- 位置：连击点放到血条「上方」（名字下面）——施法条在血条下方，互不干扰。
---       （定案见 rogue/README.md「六、连击点显示位置」）
--- 名字原来紧贴血条上方（名字底 = 血条顶 + 2），连击点行插在中间，所以把名字往上抬
--- 出连击点行的高度（ROWH + GAP）；不再需要下移施法条。
+-- 位置：血条正下方（紧贴血条，间距 GAP）。怪物施法条也在血条下方同一块区域，
+--       所以把施法条整体向下挪 CAST_SHIFT 让位——两者不重叠、不会被遮挡。
 -- 连击点在 Forever 属于目标，所以连击点行是"目标的"：无目标/无姓名板时不显示。
 local addonName, ns = ...
 
 if RogueForeverDB.showCombo == nil then RogueForeverDB.showCombo = true end
 
 local MAX = 5
-local ROW_H = 6      -- 连击点行高度
-local GAP = 2        -- 连击点行与血条之间的间距
-local NAME_LIFT = ROW_H + GAP   -- 名字需要抬高多少
+local ROW_H = 6                  -- 连击点行高度
+local GAP = 2                    -- 连击点行与血条之间的间距
+local CAST_SHIFT = ROW_H + GAP   -- 施法条下移让位的距离
 
 local row, currentPlate
--- 被我们抬过名字的姓名板：{ plate, name }（只抬当前目标那块；换目标恢复）
-local liftedName, liftedPlate
+-- 当前被我们下移过的施法条（换目标/无目标时恢复）
+local shiftedCb, shiftedUf
 
 -- 错误只打印一次（避免刷屏）；有错也不让游戏界面卡住；同时写入日志
 local lastErr
@@ -44,11 +42,15 @@ local function FindHealthBar(uf)
     return nil
 end
 
--- 姓名板上的名字 FontString（暴雪 NamePlateUnitFrameMixin 的 self.name）
-local function FindName(uf)
+local function FindCastBar(uf)
     if type(uf) ~= "table" then return nil end
-    local n = rawget(uf, "name")
-    if type(n) == "table" then return n end
+    local c = rawget(uf, "CastBarsContainer")
+    if type(c) == "table" then
+        local cb = rawget(c, "castBar")
+        if type(cb) == "table" then return cb end
+    end
+    local cb = rawget(uf, "castBar")
+    if type(cb) == "table" then return cb end
     return nil
 end
 
@@ -74,76 +76,57 @@ local function BuildRow()
     return f
 end
 
--- 名字是不是在血条上方（AboveHealthBar / CenteredAboveHealthBar）。
--- Modern / Block 这两种样式名字在血条里面（InsideHealthBar=1），不用抬（也不会和连击点重叠）。
-local function NameAboveBar(uf)
+-- 把施法条整体上下挪 dy（负数 = 往下）。
+-- 不能读锚点：姓名板子区域是 restricted region，GetPoint 会报
+--   "Can't measure restricted regions"（旧版实测踩过），所以用 AdjustPointsOffset
+--   直接给现有锚点加偏移（不测量）。
+-- 各样式 castBar 的锚点关系（Blizzard NamePlateCastingBarMixin:ApplyStyleAndAnchoring）：
+--   * 默认样式（图标在条下方）：Icon 锚 CastBarsContainer，条锚 Icon 顶 → 条 + Icon 都要挪；
+--   * spellNameInsideCastBar（Block/CastFocus）：Icon 锚在条上、跟条走 → 只挪条；
+--   * Classic：Border 锚 CastBarsContainer 居中，Icon 锚 Border → 条 + Border。
+local function MoveCastBar(cb, dy)
+    if type(cb) ~= "table" then return end
     local opts = NamePlateSetupOptions
-    if type(opts) ~= "table" then return true end
-    local style = opts.unitNameAnchorStyle
-    if style == nil then return true end
-    return style ~= 1   -- NamePlateConstants.NAME_ANCHOR_STYLES.InsideHealthBar
-end
-
-local UnliftName   -- 前向声明（LiftName 里会用到）
-
--- 把名字往上抬 NAME_LIFT。
--- 注意：不能用 GetPoint/GetNumPoints 去读名字原来的锚点——姓名板的子区域在战斗中
---   属于「restricted region」，读锚点/测量会报 "Can't measure restricted regions"，
---   所以我们改用 AdjustPointsOffset(0, +NAME_LIFT) 直接给所有锚点加偏移（不测量）。
-local function LiftName(plate, uf)
-    local name = FindName(uf)
-    if not name then return end
-    if liftedName == name then return end   -- 已经抬过（同一个名字）
-    if not NameAboveBar(uf) then
-        -- 名字在血条里面（Modern/Block 样式）：不用抬，也不用让位
-        if liftedName then UnliftName() end
-        return
+    local classic = type(opts) == "table" and opts.useClassicCastBar == true
+    local nameInside = type(opts) == "table" and opts.spellNameInsideCastBar == true
+    local function bump(obj)
+        if type(obj) == "table" and type(obj.AdjustPointsOffset) == "function" then
+            local ok, err = pcall(function() obj:AdjustPointsOffset(0, dy) end)
+            if not ok then LogErr("MoveCastBar", err) end
+        end
     end
-    if liftedName then UnliftName() end     -- 换 plate 时先恢复上一块
-    local ok = pcall(function() name:AdjustPointsOffset(0, NAME_LIFT) end)
-    if not ok then
-        -- 没有 AdjustPointsOffset 才退回读锚点改偏移（仅非战斗时可用）
-        pcall(function()
-            local n = name:GetNumPoints()
-            local pts = {}
-            for i = 1, n do
-                local point, rel, relPoint, x, y = name:GetPoint(i)
-                pts[i] = { point, rel, relPoint, x, y }
-            end
-            name:ClearAllPoints()
-            for _, p in ipairs(pts) do
-                name:SetPoint(p[1], p[2], p[3], p[4], (p[5] or 0) + NAME_LIFT)
-            end
-        end)
+    bump(cb)
+    if classic then
+        bump(cb.Border)
+    elseif not nameInside then
+        bump(cb.Icon)
     end
-    liftedName, liftedPlate = name, plate
 end
 
-UnliftName = function()
-    local name = liftedName
-    if not name then return end
-    pcall(function() name:AdjustPointsOffset(0, -NAME_LIFT) end)
-    liftedName, liftedPlate = nil, nil
+local function RestoreShiftedCastBar()
+    if shiftedCb == nil then return end
+    MoveCastBar(shiftedCb, CAST_SHIFT)
+    shiftedCb, shiftedUf = nil, nil
 end
 
--- 暴雪 NamePlateUnitFrameMixin:UpdateAnchors() 会 ClearAllPoints 重设名字锚点
--- （换目标复用同一块姓名板、改样式 CVar、仅名字模式切换时）——抬起会被重置掉。
--- 所以给 UnitFrame 的 UpdateAnchors 挂一个 hook：
---   * 若这是当前目标的 UnitFrame → UpdateAnchors 跑完后再把名字抬起来；
---   * 否则（对象池把这块 UnitFrame 借给了别的姓名板）→ 锚点已被重置，
---     旧的"已抬起"记录作废，不需要再做任何事。
+-- 暴雪 NamePlateUnitFrameMixin:UpdateAnchors() 会 ClearAllPoints 重设锚点
+-- （换目标复用同一块姓名板、改样式/大小 CVar、debuff padding 变化等）——我们挪过的
+-- 施法条会被复位。给 UnitFrame 的 UpdateAnchors 挂 hook：
+--   * 若这是当前目标的 UnitFrame → 重设后再把施法条挪下去；
+--   * 否则（对象池把这块 UnitFrame 借给了别的姓名板）→ 锚点已重置，下移记录作废。
 -- 每块 UnitFrame 只 hook 一次。UnitFrame 来自对象池、会换给别的 plate，
 -- 所以这里不捕获 plate，而是每次比对 currentPlate.UnitFrame == self。
 local function HookUnitFrame(uf)
     if type(uf) ~= "table" or uf._rfAnchorsHooked then return end
     uf._rfAnchorsHooked = true
     pcall(hooksecurefunc, uf, "UpdateAnchors", function(self)
-        local name = FindName(self)
-        if liftedName == nil or name ~= liftedName then return end
+        if shiftedUf == self then shiftedCb, shiftedUf = nil, nil end
         if currentPlate ~= nil and currentPlate.UnitFrame == self then
-            pcall(function() name:AdjustPointsOffset(0, NAME_LIFT) end)
-        else
-            liftedName, liftedPlate = nil, nil
+            local cb = FindCastBar(self)
+            if cb then
+                MoveCastBar(cb, -CAST_SHIFT)
+                shiftedCb, shiftedUf = cb, self
+            end
         end
     end)
 end
@@ -155,20 +138,14 @@ local function LayoutRow(plate)
         local hp = FindHealthBar(uf)
         if not hp then return false end
 
-        -- 换 plate 时，把上一块 plate 的名字先恢复
-        if liftedPlate ~= nil and liftedPlate ~= plate then UnliftName() end
         HookUnitFrame(uf)
-        -- 若名字已被暴雪重设过（锚点变了/又回到原位），作废"已抬起"记录，下面重新抬
-        if liftedName ~= nil and liftedName ~= FindName(uf) then
-            liftedName, liftedPlate = nil, nil
-        end
 
         r:ClearAllPoints()
         pcall(function() r:SetParent(plate) end)
         pcall(function() r:SetFrameLevel(hp:GetFrameLevel() + 2) end)
-        -- 放到血条上方：行底 = 血条顶 + GAP
-        r:SetPoint("BOTTOMLEFT", hp, "TOPLEFT", 0, GAP)
-        r:SetPoint("BOTTOMRIGHT", hp, "TOPRIGHT", 0, GAP)
+        -- 放到血条正下方：行顶 = 血条底 - GAP
+        r:SetPoint("TOPLEFT", hp, "BOTTOMLEFT", 0, -GAP)
+        r:SetPoint("TOPRIGHT", hp, "BOTTOMRIGHT", 0, -GAP)
         r:SetHeight(ROW_H)
 
         -- 横向均分 5 个 pip
@@ -181,8 +158,17 @@ local function LayoutRow(plate)
             pip:SetSize(math.max(2, pw), ROW_H)
         end
 
-        -- 名字上抬，给连击点行让位
-        LiftName(plate, uf)
+        -- 施法条整体下移，给连击点行让位（换 plate 时先恢复上一块的施法条）
+        local cb = FindCastBar(uf)
+        if cb then
+            if shiftedCb ~= cb then
+                RestoreShiftedCastBar()
+                MoveCastBar(cb, -CAST_SHIFT)
+                shiftedCb, shiftedUf = cb, uf
+            end
+        elseif shiftedCb ~= nil then
+            RestoreShiftedCastBar()
+        end
         return true
     end)
     if not ok then
@@ -216,7 +202,7 @@ end
 
 local function Detach()
     local ok, err = pcall(function()
-        UnliftName()
+        RestoreShiftedCastBar()
         if row then
             row:Hide()
             row:ClearAllPoints()
@@ -353,8 +339,8 @@ function RogueForever_Probe()
             Say("plate.UnitFrame:", type(uf))
             if type(uf) == "table" then
                 local hp = FindHealthBar(uf)
-                local name = FindName(uf)
-                Say("  FindHealthBar:", type(hp), " FindName:", type(name))
+                local cb = FindCastBar(uf)
+                Say("  FindHealthBar:", type(hp), " FindCastBar:", type(cb))
                 if hp then
                     local okW, w = pcall(function() return hp:GetWidth() end)
                     Say("  hp:GetWidth():", tostring(okW and w))
@@ -363,7 +349,7 @@ function RogueForever_Probe()
         end
         Say("row:", tostring(row ~= nil), " row shown:", tostring(row and row:IsShown()),
             " currentPlate:", tostring(currentPlate ~= nil),
-            " liftedName:", tostring(liftedName ~= nil),
+            " shiftedCastBar:", tostring(shiftedCb ~= nil),
             " inCombat:", tostring(InCombatLockdown()))
         if row then
             local okG, g = pcall(GetComboPoints, "player", "target")
