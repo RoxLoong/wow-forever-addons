@@ -12,4 +12,5 @@ ComboPoints.lua
 WorldMenu.lua
 Resting.lua
 NameHealth.lua
+Poisons.lua
 Outline.lua

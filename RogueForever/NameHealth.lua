@@ -64,9 +64,16 @@ local function Label(parent, red, green, blue)
 end
 
 local dim = Label(root, .52, .52, .52)
+ns.nameRoot = root
+local poisonOffset = 0
 local function AlignEnergy()
     digits:ClearAllPoints()
-    digits:SetPoint("LEFT", dim, "RIGHT", 7, RogueForeverDB.energyOffset or 1)
+    digits:SetPoint("LEFT", dim, "RIGHT", 7 + poisonOffset, RogueForeverDB.energyOffset or 1)
+end
+function ns.PoisonOffset(offset)
+    if offset == poisonOffset then return end
+    poisonOffset = offset
+    AlignEnergy()
 end
 
 SLASH_ROGUEFOREVERENERGY1 = "/rfenergy"
