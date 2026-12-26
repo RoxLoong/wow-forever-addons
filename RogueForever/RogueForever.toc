@@ -11,3 +11,4 @@ StatusPanel.lua
 ComboPoints.lua
 WorldMenu.lua
 Resting.lua
+NameHealth.lua

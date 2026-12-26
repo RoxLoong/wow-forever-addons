@@ -174,6 +174,15 @@ end
 -- 统一的斜杠处理：/rf 和 /rogueforever 都支持 hide | show | combo | probe | worldmenu | worlddiag | log；不带参数则开关面板
 local function HandleCommand(msg)
     local m = (msg or ""):lower():match("^%s*(.-)%s*$")
+    local horizontal, vertical = m:match("^health%s+(-?%d+)%s+(-?%d+)$")
+    if horizontal or m == "health reset" then
+        ns.PositionName(horizontal, vertical)
+        return
+    end
+    if m == "health" or m == "health test" then
+        ns.HealthCommand(m == "health test")
+        return
+    end
     if m == "hide" or m == "show" then
         if RogueForever_HandleHidden then RogueForever_HandleHidden(m) end
         return
