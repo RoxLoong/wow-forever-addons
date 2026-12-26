@@ -179,6 +179,10 @@ local function HandleCommand(msg)
         ns.PositionName(horizontal, vertical)
         return
     end
+    if m == "outline" then
+        ns.ToggleOutline()
+        return
+    end
     if m == "health" or m == "health test" then
         ns.HealthCommand(m == "health test")
         return

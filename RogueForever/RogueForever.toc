@@ -12,3 +12,4 @@ ComboPoints.lua
 WorldMenu.lua
 Resting.lua
 NameHealth.lua
+Outline.lua
