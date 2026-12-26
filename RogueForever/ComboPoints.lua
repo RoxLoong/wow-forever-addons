@@ -8,8 +8,10 @@ local addonName, ns = ...
 if RogueForeverDB.showCombo == nil then RogueForeverDB.showCombo = true end
 
 local MAX = 5
-local ROW_H = 6                  -- 连击点行高度
-local GAP = 2                    -- 连击点行与血条之间的间距
+local ROW_H = 14
+local SPACING = 1
+local GAP = 5
+local MEDIA = "Interface\\AddOns\\RogueForever\\"
 local CAST_SHIFT = ROW_H + GAP   -- 施法条下移让位的距离
 
 local row, currentPlate
@@ -58,17 +60,19 @@ local function BuildRow()
     if row then return row end
     -- 复用同名 frame（避免重复 CreateFrame 同名报错）
     local f = _G.RogueForeverComboRow or CreateFrame("Frame", "RogueForeverComboRow", UIParent)
-    f:SetSize(120, ROW_H)
+    f:SetSize(MAX * ROW_H + (MAX - 1) * SPACING, ROW_H)
     f.pips = {}
     for i = 1, MAX do
         local pip = CreateFrame("StatusBar", nil, f)
-        pip:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-        pip:SetStatusBarColor(0.95, 0.78, 0.2, 1)
+        pip:SetSize(ROW_H, ROW_H)
+        pip:SetPoint("LEFT", f, "LEFT", (i - 1) * (ROW_H + SPACING), 0)
+        pip:SetStatusBarTexture(MEDIA .. "Amber.tga")
+        pip:SetStatusBarColor(1, 1, 1, 1)
         pip:SetMinMaxValues(i - 1, i)   -- 第 i 个 pip 在连击点达到 i 时填满
         pip:SetValue(0)
         pip.bg = pip:CreateTexture(nil, "BACKGROUND")
         pip.bg:SetAllPoints()
-        pip.bg:SetColorTexture(0.05, 0.05, 0.05, 0.85)
+        pip.bg:SetTexture(MEDIA .. "Socket.tga")
         f.pips[i] = pip
     end
     f:Hide()
@@ -147,21 +151,7 @@ local function LayoutRow(plate)
         pcall(function() r:SetParent(plate) end)
         pcall(function() r:SetFrameLevel(hp:GetFrameLevel() + 2) end)
         -- 放到血条正下方：行顶 = 血条底 - GAP
-        r:SetPoint("TOPLEFT", hp, "BOTTOMLEFT", 0, -GAP)
-        r:SetPoint("TOPRIGHT", hp, "BOTTOMRIGHT", 0, -GAP)
-        r:SetHeight(ROW_H)
-
-        -- 横向均分 5 个 pip
-        local width = hp:GetWidth()
-        if (issecretvalue and issecretvalue(width)) or type(width) ~= "number" or width <= 0 then
-            width = 120
-        end
-        local pw = (width - (MAX - 1) * 2) / MAX
-        for i, pip in ipairs(r.pips) do
-            pip:ClearAllPoints()
-            pip:SetPoint("TOPLEFT", r, "TOPLEFT", (i - 1) * (pw + 2), 0)
-            pip:SetSize(math.max(2, pw), ROW_H)
-        end
+        r:SetPoint("TOP", hp, "BOTTOM", 0, -GAP)
 
         -- 施法条整体下移，给连击点行让位（换 plate 时先恢复上一块的施法条）
         local cb = FindCastBar(uf)

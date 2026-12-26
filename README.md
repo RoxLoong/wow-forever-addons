@@ -24,3 +24,13 @@
 插件源码在仓库里 `RogueForever/`，同时同步到客户端 `_forever_/Interface/AddOns/RogueForever/`。改动后 `/reload` 生效。
 
 > 注意：客户端路径是 macOS 本机路径，换机器后按实际游戏目录拷贝。
+
+## 连击点回归验证
+
+在仓库根目录执行（需要 `uv`，测试依赖在隔离环境中运行）：
+
+```sh
+uv run --with lupa==2.9 python tests/combo_points_width.py
+```
+
+测试通过 Lua 5.1 执行实际插件的目标切换事件，检查血条宽度正常、为零、缺失、受限，以及测量 API 抛错时，连击点行仍能显示并收到连击点数值。模拟环境不包含游戏渲染器和真正的 secret-value 机制；同步插件后仍需在游戏内 `/reload` 验证。
