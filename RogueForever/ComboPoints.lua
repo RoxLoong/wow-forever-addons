@@ -136,7 +136,10 @@ local function LayoutRow(plate)
         local r = BuildRow()
         local uf = plate.UnitFrame
         local hp = FindHealthBar(uf)
-        if not hp then return false end
+        if not hp then
+            LogErr("LayoutRow", "target plate health bar not found")
+            return false
+        end
 
         HookUnitFrame(uf)
 
@@ -150,7 +153,9 @@ local function LayoutRow(plate)
 
         -- 横向均分 5 个 pip
         local width = hp:GetWidth()
-        if type(width) ~= "number" or width <= 0 then width = 120 end
+        if (issecretvalue and issecretvalue(width)) or type(width) ~= "number" or width <= 0 then
+            width = 120
+        end
         local pw = (width - (MAX - 1) * 2) / MAX
         for i, pip in ipairs(r.pips) do
             pip:ClearAllPoints()
@@ -191,13 +196,17 @@ end
 
 local function UpdateCount()
     if not row then return end
-    local okG, v = pcall(GetComboPoints, "player", "target")
-    local n = 0
-    if okG and v ~= nil then n = v end
-    if n == lastCount then return end   -- 值没变就不动 widget
-    lastCount = n
-    local ok, err = pcall(ApplyCount, n)
-    if not ok then LogErr("UpdateCount", err) end
+    local okCount, count = pcall(GetComboPoints, "player", "target")
+    local countIsSecret = okCount and issecretvalue and issecretvalue(count)
+    if not okCount or (not countIsSecret and type(count) ~= "number") then count = 0 end
+    if not countIsSecret and count == lastCount then return end
+    lastCount = nil
+    local ok, err = pcall(ApplyCount, count)
+    if not ok then
+        LogErr("UpdateCount", err)
+    elseif not countIsSecret then
+        lastCount = count
+    end
 end
 
 local function Detach()
@@ -217,8 +226,7 @@ end
 -- 判断某个姓名板单位是不是当前目标。UnitIsUnit 的结果可能是 secret，先判再比。
 local function IsTargetUnit(unit)
     local ok, same = pcall(UnitIsUnit, unit, "target")
-    if not ok or same == nil then return false end
-    if issecretvalue and issecretvalue(same) then return false end
+    if not ok or (issecretvalue and issecretvalue(same)) then return false end
     return same == true
 end
 
@@ -326,10 +334,14 @@ end
 -- 调试：/rf probe —— 逐段 pcall，任何一步出错都会把错误打出来
 function RogueForever_Probe()
     local function Say(...) print(...) end
+    local function Describe(value)
+        if issecretvalue and issecretvalue(value) then return "<secret>" end
+        return tostring(value)
+    end
     Say("|cff33ff99Rogue Forever probe|r")
     Say("loaded:", tostring(RogueForever_Loaded == true), " showCombo:", tostring(RogueForeverDB.showCombo))
     local ok, err = pcall(function()
-        Say("target:", tostring(UnitName("target")), "exists:", tostring(UnitExists("target")))
+        Say("target:", Describe(UnitName("target")), "exists:", Describe(UnitExists("target")))
         local okP, pErr = pcall(Place, true)
         Say("Place(true) ok:", tostring(okP), " err:", tostring(pErr))
         local plate, token = FindTargetPlate()
@@ -343,21 +355,22 @@ function RogueForever_Probe()
                 Say("  FindHealthBar:", type(hp), " FindCastBar:", type(cb))
                 if hp then
                     local okW, w = pcall(function() return hp:GetWidth() end)
-                    Say("  hp:GetWidth():", tostring(okW and w))
+                    Say("  hp:GetWidth():", Describe(okW and w))
                 end
             end
         end
-        Say("row:", tostring(row ~= nil), " row shown:", tostring(row and row:IsShown()),
+        Say("row:", tostring(row ~= nil), " row shown:", Describe(row and row:IsShown()),
+            " row visible:", Describe(row and row:IsVisible()),
             " currentPlate:", tostring(currentPlate ~= nil),
             " shiftedCastBar:", tostring(shiftedCb ~= nil),
             " inCombat:", tostring(InCombatLockdown()))
         if row then
             local okG, g = pcall(GetComboPoints, "player", "target")
-            Say("  GetComboPoints:", tostring(okG), tostring(g),
+            Say("  GetComboPoints:", tostring(okG), Describe(g),
                 " isSecret:", tostring(issecretvalue and issecretvalue(g)))
             local p1 = row.pips and row.pips[1]
             if p1 then
-                Say("  pip1 value:", tostring(p1:GetValue()), " width:", tostring(p1:GetWidth()))
+                Say("  pip1 value:", Describe(p1:GetValue()), " width:", Describe(p1:GetWidth()))
             end
         end
     end)
