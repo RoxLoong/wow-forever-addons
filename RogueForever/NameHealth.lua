@@ -66,14 +66,14 @@ end
 local dim = Label(root, .52, .52, .52)
 local function AlignEnergy()
     digits:ClearAllPoints()
-    digits:SetPoint("LEFT", dim, "RIGHT", 7, RogueForeverDB.energyOffset or 2)
+    digits:SetPoint("LEFT", dim, "RIGHT", 7, RogueForeverDB.energyOffset or 1)
 end
 
 SLASH_ROGUEFOREVERENERGY1 = "/rfenergy"
 SlashCmdList.ROGUEFOREVERENERGY = function(message)
     local offset = tonumber(message)
     if not offset or math.abs(offset) > 20 then
-        print("能量数字高度 /rfenergy 2（正数向上，负数向下）")
+        print("能量数字高度 /rfenergy 1（正数向上，负数向下）")
         return
     end
     RogueForeverDB.energyOffset = offset

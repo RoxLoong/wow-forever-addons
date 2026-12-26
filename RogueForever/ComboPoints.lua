@@ -258,6 +258,12 @@ local function Place(force)
         Detach()
         return
     end
+    local ok, attackable = pcall(UnitCanAttack, "player", "target")
+    if not ok or (issecretvalue and issecretvalue(attackable)) or not attackable then
+        lastPlaceWhy = "not-attackable"
+        Detach()
+        return
+    end
     local plate = FindTargetPlate()
     if type(plate) ~= "table" then
         if lastPlaceWhy ~= "no-plate" then lastPlaceWhy = "no-plate"; RogueForever_Log("debug", "CP place: no target plate") end
@@ -299,6 +305,7 @@ end
 -- 事件
 local f = CreateFrame("Frame")
 f:RegisterUnitEvent("UNIT_POWER_FREQUENT", "player")
+f:RegisterUnitEvent("UNIT_FACTION", "target")
 f:RegisterEvent("COMBO_TARGET_CHANGED")
 f:RegisterEvent("PLAYER_TARGET_CHANGED")
 f:RegisterEvent("PLAYER_LOGIN")

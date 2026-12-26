@@ -52,6 +52,8 @@ plate = CreateFrame("Frame", "EnemyPlate", UIParent)
 health = CreateFrame("StatusBar", nil, plate)
 plate.UnitFrame = { healthBar = health }
 function RogueForever_Log(tag, message) table.insert(messages, message) end
+attackable = true
+function UnitCanAttack() return attackable end
 function UnitIsUnit(unit) return unit == "nameplate1" end
 function GetComboPoints() return 3 end
 function hooksecurefunc() end
@@ -67,6 +69,16 @@ end
 '''
 
 scenarios = {
+    "enemy_friendly_enemy": '''
+        Fire("PLAYER_TARGET_CHANGED")
+        CheckRow()
+        attackable = false
+        Fire("PLAYER_TARGET_CHANGED")
+        assert(not RogueForeverComboRow:IsShown())
+        attackable = true
+        Fire("UNIT_FACTION")
+        CheckRow()
+    ''',
     "normal_width": "function health:GetWidth() return 180 end",
     "zero_width": "function health:GetWidth() return 0 end",
     "missing_width": "function health:GetWidth() return nil end",
