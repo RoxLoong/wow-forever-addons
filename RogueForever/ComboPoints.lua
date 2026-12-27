@@ -56,6 +56,156 @@ local function FindCastBar(uf)
     return nil
 end
 
+local function readable(value)
+    if issecretvalue and issecretvalue(value) then return nil end
+    return value
+end
+
+-- 战斗中禁止枚举受保护增益。只定向查询，单个接口失败不阻断其他查询。
+local function FindSlice(spell)
+    local failure
+    local function query(method, ...)
+        if not method then return end
+        local ok, result = pcall(method, ...)
+        if ok then return result end
+        failure = result
+    end
+    for _, id in ipairs({5171, 6774}) do
+        local aura = query(C_UnitAuras.GetPlayerAuraBySpellID, id)
+            or query(C_UnitAuras.GetUnitAuraBySpellID, "player", id)
+        if aura then return aura end
+    end
+    local named = query(C_UnitAuras.GetAuraDataBySpellName, "player", spell.name, "HELPFUL")
+    if not named and failure then error(failure) end
+    return named
+end
+
+-- 将不可读的时间直接交给原生控件，插件不计算受限值。
+local function BindSliceTimer(badge, aura)
+    if not badge.timer then
+        local timer = CreateFrame("Cooldown", nil, badge, "CooldownFrameTemplate")
+        timer:SetAllPoints()
+        timer:SetHideCountdownNumbers(false)
+        timer:SetDrawEdge(false)
+        timer:SetReverse(true)
+        timer:Hide()
+        badge.timer = timer
+    end
+    local timer = badge.timer
+    local duration = C_UnitAuras.GetAuraDuration and timer.SetCooldownFromDurationObject
+        and C_UnitAuras.GetAuraDuration("player", aura.auraInstanceID)
+    if duration then
+        timer:SetCooldownFromDurationObject(duration)
+    else
+        timer:SetCooldownFromExpirationTime(aura.expirationTime, aura.duration)
+    end
+    timer:Show()
+end
+
+-- 切割属于玩家，姓名板只负责定位；换目标不重置持续时间。
+local sliceEnd, pendingPoints, lastPoints, lastAt = 0
+local casts = CreateFrame("Frame")
+casts:RegisterUnitEvent("UNIT_SPELLCAST_SENT", "player")
+casts:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+casts:RegisterEvent("PLAYER_DEAD")
+casts:SetScript("OnEvent", function(_, event, unit, first, second, third)
+    if event == "PLAYER_DEAD" then
+        sliceEnd, pendingPoints, lastPoints = 0, nil, nil
+        return
+    end
+    local sent = event == "UNIT_SPELLCAST_SENT"
+    local id = sent and readable(third) or readable(second)
+    if id ~= 5171 and id ~= 6774 then return end
+    -- 成功时连击点可能已清零，发送时只快照，不启动计时。
+    local now = GetTime()
+    if sent then
+        local count = readable(GetComboPoints("player", "target"))
+        pendingPoints = {count = count, time = now}
+        return
+    end
+    local count = pendingPoints and now - pendingPoints.time < 3 and pendingPoints.count
+    pendingPoints = nil
+    if not count or count < 1 then count = lastAt and now - lastAt < 1 and lastPoints end
+    -- 只采用本机技能说明中对应星数的秒数；实际增益时间优先。
+    local description = C_Spell.GetSpellDescription and readable(C_Spell.GetSpellDescription(id))
+    local seconds
+    if description and count then
+        for stars, value in description:gmatch("(%d)[^%d\\n]-(%d+)%s*秒") do
+            if tonumber(stars) == count then seconds = tonumber(value) end
+        end
+    end
+    sliceEnd = now + (seconds or 0)
+    if RogueForever_Log then
+        RogueForever_Log("info", "切割施放：星数=" .. tostring(count) .. " 说明秒数=" .. tostring(seconds)
+            .. (not seconds and (" 技能说明=" .. tostring(description)) or ""))
+    end
+end)
+
+local function RefreshSlice(parent)
+    if not UnitAffectingCombat("player") or UnitIsDeadOrGhost("target") then return false end
+    local spell = C_Spell.GetSpellInfo(5171)
+    if not spell or not IsPlayerSpell(5171) then return false end
+    if not parent.slice then
+        local badge = CreateFrame("Frame", nil, parent)
+        badge:SetSize(18, 18)
+        badge:SetPoint("LEFT", parent, "RIGHT", 5, 0)
+        badge.border = badge:CreateTexture(nil, "BACKGROUND")
+        badge.border:SetAllPoints()
+        badge.border:SetColorTexture(1, 0.72, 0.08)
+        badge.icon = badge:CreateTexture(nil, "ARTWORK")
+        badge.icon:SetSize(16, 16)
+        badge.icon:SetPoint("CENTER")
+        badge.icon:SetTexture(spell.iconID)
+        badge.text = badge:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+        badge.text:SetPoint("CENTER")
+        parent.slice = badge
+    end
+    local badge = parent.slice
+    -- 增益查询失败不代表切割已断；保留图标并标记未知，不引导重复施放。
+    local ok, aura = pcall(FindSlice, spell)
+    local now = GetTime()
+    local expires = ok and aura and readable(aura.expirationTime)
+    if expires and expires > now then
+        sliceEnd = expires
+    elseif not ok or not aura then
+        if sliceEnd > now then ok, expires = true, sliceEnd end
+    end
+    if not ok or (aura and (not expires or expires <= 0)) then
+        badge.icon:SetDesaturated(false)
+        local bound, reason = false, aura
+        if ok then bound, reason = pcall(BindSliceTimer, badge, aura) end
+        if not bound then
+            if badge.timer then badge.timer:Hide() end
+            LogErr("切割计时", reason)
+        elseif not badge.loggedNative and RogueForever_Log then
+            RogueForever_Log("info", "切割：已绑定原生倒计时")
+            badge.loggedNative = true
+        end
+        badge.text:SetText(bound and "" or "?")
+        badge.border:SetShown(false)
+        badge:SetAlpha(1)
+        badge:Show()
+        return true
+    end
+    if badge.timer then badge.timer:Hide() end
+    local left = expires and expires - now or 0
+    -- 连击点或能量不可判读时只提示状态，不误报可以施放。
+    local points = GetComboPoints("player", "target")
+    local usable = C_Spell.IsSpellUsable(spell.name)
+    local ready = not (issecretvalue and (issecretvalue(points) or issecretvalue(usable)))
+        and points and points > 0 and usable
+    -- 施放后连击点会清零，增益生效期间仍保持彩色并显示完整倒计时。
+    if not (issecretvalue and issecretvalue(points)) and points and points > 0 then
+        lastPoints, lastAt = points, now
+    end
+    badge.icon:SetDesaturated(left <= 0)
+    badge.text:SetText(left > 0 and math.ceil(left) or "")
+    badge.border:SetShown(ready and left <= 3 or false)
+    badge:SetAlpha(1)
+    badge:Show()
+    return true
+end
+
 local function BuildRow()
     if row then return row end
     -- 复用同名 frame（避免重复 CreateFrame 同名报错）
@@ -75,6 +225,16 @@ local function BuildRow()
         pip.bg:SetTexture(MEDIA .. "Socket.tga")
         f.pips[i] = pip
     end
+    -- 仅在连击点行可见时刷新；增益读取失败不能影响原有连击点。
+    local elapsed = 0
+    f:SetScript("OnUpdate", function(parent, delta)
+        elapsed = elapsed + delta
+        if elapsed < 0.1 then return end
+        elapsed = 0
+        local ok, visible = pcall(RefreshSlice, parent)
+        if not ok then LogErr("切割", visible) end
+        if parent.slice and not (ok and visible) then parent.slice:Hide() end
+    end)
     f:Hide()
     row = f
     return f
@@ -336,6 +496,12 @@ function RogueForever_Probe()
         return tostring(value)
     end
     Say("|cff33ff99Rogue Forever probe|r")
+    local sliceOK, sliceErr = pcall(function()
+        local aura = FindSlice(C_Spell.GetSpellInfo(5171))
+        local expires = aura and readable(aura.expirationTime)
+        Say("切割诊断：", aura and "已找到" or "未找到", "剩余秒数", expires and expires - GetTime() or "未知")
+    end)
+    if not sliceOK then Say("切割诊断失败", Describe(sliceErr)) end
     Say("loaded:", tostring(RogueForever_Loaded == true), " showCombo:", tostring(RogueForeverDB.showCombo))
     local ok, err = pcall(function()
         Say("target:", Describe(UnitName("target")), "exists:", Describe(UnitExists("target")))
