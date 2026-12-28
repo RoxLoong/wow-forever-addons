@@ -96,11 +96,12 @@ end
 local main = NewHand(16, Enum.WeaponSlot.MainHand, "RIGHT", "LEFT", -2)
 local off = NewHand(17, Enum.WeaponSlot.OffHand, "LEFT", "RIGHT", 2)
 
+local compact
 local function Update(hand)
     local ok, state, color, fraction = pcall(Inspect, hand)
     if not ok then state = "unknown" end
     local drop, liquid, pulse = hand.drop, hand.liquid, hand.pulse
-    drop:SetShown(state ~= "hidden")
+    drop:SetShown(state ~= "hidden" and (not compact or state == "empty" or (fraction and fraction < .15) or false))
     local urgent = fraction and fraction < .15
     if urgent then
         if not pulse:IsPlaying() then pulse:Play() end
@@ -128,10 +129,21 @@ local function Refresh()
     if not ns.nameRoot:IsVisible() then return end
     Update(main)
     Update(off)
-    ns.PoisonOffset(off.drop:IsShown() and 18 or 0)
 end
 
 local timer
+function ns.CompactPoisons(panel)
+    compact = panel
+    for _, hand in ipairs({main, off}) do
+        local left = hand == main
+        local parent = panel or ns.nameRoot
+        hand.drop:ClearAllPoints()
+        hand.drop:SetParent(parent)
+        hand.drop:SetPoint(left and "RIGHT" or "LEFT", parent, left and "LEFT" or "RIGHT",
+            left and (panel and -60 or -2) or (panel and 36 or 2), 0)
+    end
+    Refresh()
+end
 ns.nameRoot:HookScript("OnShow", function()
     timer = C_Timer.NewTicker(1, Refresh)
     Refresh()

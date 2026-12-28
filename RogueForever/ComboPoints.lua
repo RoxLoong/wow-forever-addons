@@ -312,6 +312,7 @@ local function LayoutRow(plate)
         pcall(function() r:SetFrameLevel(hp:GetFrameLevel() + 2) end)
         -- 放到血条正下方：行顶 = 血条底 - GAP
         r:SetPoint("TOP", hp, "BOTTOM", 0, -GAP)
+        if ns and ns.AttachDashboard then ns.AttachDashboard(r, uf, hp) end
 
         -- 施法条整体下移，给连击点行让位（换 plate 时先恢复上一块的施法条）
         local cb = FindCastBar(uf)
@@ -466,6 +467,10 @@ end
 local f = CreateFrame("Frame")
 f:RegisterUnitEvent("UNIT_POWER_FREQUENT", "player")
 f:RegisterUnitEvent("UNIT_FACTION", "target")
+f:RegisterUnitEvent("UNIT_FLAGS", "target")
+f:RegisterEvent("PLAYER_DEAD")
+f:RegisterEvent("PLAYER_ALIVE")
+f:RegisterEvent("PLAYER_UNGHOST")
 f:RegisterEvent("COMBO_TARGET_CHANGED")
 f:RegisterEvent("PLAYER_TARGET_CHANGED")
 f:RegisterEvent("PLAYER_LOGIN")

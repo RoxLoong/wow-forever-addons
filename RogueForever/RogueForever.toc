@@ -13,4 +13,5 @@ WorldMenu.lua
 Resting.lua
 NameHealth.lua
 Poisons.lua
+Dashboard.lua
 Outline.lua

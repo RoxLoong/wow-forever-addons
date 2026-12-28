@@ -5,52 +5,6 @@ root:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
 root:GetStatusBarTexture():SetAlpha(0)
 root:Hide()
 
-local energy = CreateFrame("Frame", nil, root)
-energy:SetPoint("LEFT", root, "RIGHT", 7, 0)
-energy:SetSize(1, 1)
-local digits = energy:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-digits:SetTextColor(1, .84, .05)
-digits:SetShadowColor(0, 0, 0, 1)
-digits:SetShadowOffset(1, -2)
-local font, size = digits:GetFont()
-if font and size then digits:SetFont(font, size + 2, "OUTLINE") end
-
-local power = Enum.PowerType.Energy
-local function Restricted(value)
-    return issecretvalue and issecretvalue(value)
-end
-
-local fadeOut = energy:CreateAnimationGroup()
-local fadeAlpha = fadeOut:CreateAnimation("Alpha")
-fadeAlpha:SetFromAlpha(1)
-fadeAlpha:SetToAlpha(0)
-fadeAlpha:SetStartDelay(.3)
-fadeAlpha:SetDuration(.35)
-fadeOut:SetScript("OnFinished", function() energy:Hide() end)
-
-local function UpdateEnergy(_, event)
-    local value = UnitPower("player", power)
-    local maximum = UnitPowerMax("player", power)
-    local stealth = IsStealthed()
-    if Restricted(value) or Restricted(maximum) or value < maximum or InCombatLockdown()
-        or event == "PLAYER_REGEN_DISABLED" or Restricted(stealth) or stealth then
-        fadeOut:Stop()
-        digits:SetFormattedText("%d", value)
-        energy:Show()
-    elseif energy:IsShown() and not fadeOut:IsPlaying() then
-        digits:SetFormattedText("%d", value)
-        fadeOut:Play()
-    end
-end
-
-energy:Hide()
-energy:RegisterUnitEvent("UNIT_POWER_FREQUENT", "player")
-energy:RegisterUnitEvent("UNIT_MAXPOWER", "player")
-energy:RegisterEvent("UPDATE_STEALTH")
-energy:RegisterEvent("PLAYER_REGEN_DISABLED")
-energy:RegisterEvent("PLAYER_REGEN_ENABLED")
-energy:SetScript("OnEvent", UpdateEnergy)
-root:SetScript("OnShow", function() UpdateEnergy(root, "OnShow") end)
 
 local function Label(parent, red, green, blue)
     local text = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -65,29 +19,6 @@ end
 
 local dim = Label(root, .52, .52, .52)
 ns.nameRoot = root
-local poisonOffset = 0
-local function AlignEnergy()
-    digits:ClearAllPoints()
-    digits:SetPoint("LEFT", dim, "RIGHT", 7 + poisonOffset, RogueForeverDB.energyOffset or 1)
-end
-function ns.PoisonOffset(offset)
-    if offset == poisonOffset then return end
-    poisonOffset = offset
-    AlignEnergy()
-end
-
-SLASH_ROGUEFOREVERENERGY1 = "/rfenergy"
-SlashCmdList.ROGUEFOREVERENERGY = function(message)
-    local offset = tonumber(message)
-    if not offset or math.abs(offset) > 20 then
-        print("能量数字高度 /rfenergy 1（正数向上，负数向下）")
-        return
-    end
-    RogueForeverDB.energyOffset = offset
-    AlignEnergy()
-    energy:Show()
-    UpdateEnergy()
-end
 local clip = CreateFrame("Frame", nil, root)
 clip:SetAllPoints(root:GetStatusBarTexture())
 clip:SetClipsChildren(true)
@@ -122,7 +53,6 @@ local low = Curve(0, 1, .3, 1, .35, 0, 1, 0)
 local critical = Curve(0, 1, .1, 1, .11, 0, 1, 0)
 
 local function Position()
-    AlignEnergy()
     root:ClearAllPoints()
     root:SetPoint("CENTER", UIParent, "CENTER", RogueForeverDB.nameX or 0, RogueForeverDB.nameY or 32)
 end

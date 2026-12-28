@@ -179,6 +179,7 @@ local function HandleCommand(msg)
         ns.PositionName(horizontal, vertical)
         return
     end
+    if m == "alerts" then ns.TestAlerts() return end
     if m == "outline" then
         ns.ToggleOutline()
         return
