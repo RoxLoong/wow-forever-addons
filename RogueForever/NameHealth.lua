@@ -19,6 +19,7 @@ end
 
 local dim = Label(root, .52, .52, .52)
 ns.nameRoot = root
+local nameLabels = { dim }
 local clip = CreateFrame("Frame", nil, root)
 clip:SetAllPoints(root:GetStatusBarTexture())
 clip:SetClipsChildren(true)
@@ -28,6 +29,10 @@ local red = Label(clip, 1, .22, .16)
 local flash = CreateFrame("Frame", nil, clip)
 flash:SetAllPoints(clip)
 local pulse = Label(flash, 1, .48, .29)
+nameLabels[#nameLabels + 1] = green
+nameLabels[#nameLabels + 1] = yellow
+nameLabels[#nameLabels + 1] = red
+nameLabels[#nameLabels + 1] = pulse
 local animation = pulse:CreateAnimationGroup()
 animation:SetLooping("BOUNCE")
 local fade = animation:CreateAnimation("Alpha")
@@ -35,6 +40,12 @@ fade:SetFromAlpha(0)
 fade:SetToAlpha(.8)
 fade:SetDuration(.55)
 fade:SetSmoothing("IN_OUT")
+
+function ns.SetNameVisible(visible)
+    for _, label in ipairs(nameLabels) do
+        label:SetShown(visible)
+    end
+end
 
 local function Curve(...)
     local curve = C_CurveUtil.CreateCurve()

@@ -1,10 +1,10 @@
 local addonName, ns = ...
 local panel = CreateFrame("Frame", nil, UIParent)
 panel:Hide()
-local function Label()
-    local label = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+local function Label(parent, size)
+    local label = (parent or panel):CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     local font = label:GetFont()
-    if font then label:SetFont(font, 13, "OUTLINE") end
+    if font then label:SetFont(font, size or 13, "OUTLINE") end
     return label
 end
 
@@ -49,8 +49,8 @@ icon:SetSize(26, 26)
 icon:SetTexCoord(.07, .93, .07, .93)
 icon:Hide()
 local ticker
-local keyText = Label()
-keyText:SetPoint("BOTTOM", icon, "BOTTOM", 0, 1)
+local keyText = Label(panel, 15)
+keyText:SetPoint("CENTER", icon, "CENTER")
 keyText:SetShadowColor(0, 0, 0, 1)
 keyText:SetShadowOffset(1, -1)
 keyText:SetTextColor(1, .88, .42)
@@ -96,16 +96,24 @@ local function ShowKey(spell)
     end
 end
 
-local riposteIcon = panel:CreateTexture(nil, "OVERLAY")
+local function AlertLayer(parent)
+    local layer = CreateFrame("Frame", nil, parent)
+    layer:SetAllPoints(parent)
+    return layer
+end
+local riposteLayer = AlertLayer(panel)
+local castLayer = AlertLayer(panel)
+local kickLayer = AlertLayer(castLayer)
+local riposteIcon = riposteLayer:CreateTexture(nil, "OVERLAY")
 riposteIcon:SetSize(24, 24)
 riposteIcon:SetPoint("LEFT", icon, "RIGHT", 7, 0)
 riposteIcon:SetTexCoord(.07, .93, .07, .93)
-local gold = panel:CreateTexture(nil, "ARTWORK")
+local gold = riposteLayer:CreateTexture(nil, "ARTWORK")
 gold:SetPoint("TOPLEFT", riposteIcon, "TOPLEFT", -2, 2)
 gold:SetPoint("BOTTOMRIGHT", riposteIcon, "BOTTOMRIGHT", 2, -2)
 gold:SetColorTexture(1, .72, .05, 1)
-local riposteKey = Label()
-riposteKey:SetPoint("BOTTOM", riposteIcon, "BOTTOM", 0, 1)
+local riposteKey = Label(riposteLayer, 15)
+riposteKey:SetPoint("CENTER", riposteIcon, "CENTER")
 riposteKey:SetTextColor(1, .88, .42)
 local function HideRiposte()
     riposteIcon:Hide()
@@ -113,12 +121,12 @@ local function HideRiposte()
     riposteKey:Hide()
 end
 HideRiposte()
-local kickIcon = panel:CreateTexture(nil, "OVERLAY")
+local kickIcon = kickLayer:CreateTexture(nil, "OVERLAY")
 kickIcon:SetSize(24, 24)
 kickIcon:SetPoint("LEFT", icon, "RIGHT", 38, 0)
 kickIcon:SetTexCoord(.07, .93, .07, .93)
-local kickKey = Label()
-kickKey:SetPoint("BOTTOM", kickIcon, "BOTTOM", 0, 1)
+local kickKey = Label(kickLayer, 15)
+kickKey:SetPoint("CENTER", kickIcon, "CENTER")
 kickKey:SetTextColor(1, .88, .42)
 local bindings = CreateFrame("Frame")
 for _, event in ipairs({"UPDATE_BINDINGS", "ACTIONBAR_SLOT_CHANGED", "ACTIONBAR_PAGE_CHANGED",
@@ -132,7 +140,7 @@ bindings:SetScript("OnEvent", function()
     displayedSpell = nil
     keyText:Hide()
 end)
-local glow = panel:CreateTexture(nil, "ARTWORK")
+local glow = kickLayer:CreateTexture(nil, "ARTWORK")
 local heart = panel:CreateTexture(nil, "ARTWORK")
 heart:SetTexture("Interface\\AddOns\\RogueForever\\RubyHeart.tga")
 heart:SetSize(18, 18)
@@ -157,13 +165,13 @@ end
 local previewUntil
 local lastDecision = {}
 local function CheckAlert(label, check)
-    local ok, texture, detail = pcall(check)
+    local ok, texture, detail, native = pcall(check)
     if not previewUntil and RogueForever_Log then
         local reason
         if not ok then
             reason = Secret(texture) and "接口异常" or tostring(texture)
         elseif texture then
-            reason = "触发"
+            reason = native or "触发"
         else
             reason = detail or "无图标"
         end
@@ -175,12 +183,15 @@ local function CheckAlert(label, check)
     return ok, texture, detail
 end
 
-local function Ready(spell)
+local function Ready(spell, layer)
+    layer:SetAlpha(1)
     if C_Spell.GetSpellCooldownDuration then
         local duration = C_Spell.GetSpellCooldownDuration(spell, true)
         if duration then
             local zero = duration:IsZero()
             if not Secret(zero) then return zero end
+            layer:SetAlphaFromBoolean(zero, 1, 0)
+            return true, "原生冷却判定"
         end
     end
     local cooldown = C_Spell.GetSpellCooldown(spell)
@@ -194,18 +205,24 @@ local function Kick()
         name, _, _, _, _, _, blocked = UnitChannelInfo("target")
     end
     if not Secret(name) and not name then return nil, "未读条" end
-    if Secret(blocked) then return nil, "打断标记受限" end
-    if blocked ~= false then return nil, blocked and "不可打断" or "无打断标记" end
+    if Secret(blocked) then
+        castLayer:SetAlphaFromBoolean(blocked, 0, 1)
+    elseif blocked ~= false then
+        return nil, blocked and "不可打断" or "无打断标记"
+    else
+        castLayer:SetAlpha(1)
+    end
     local kick = 1766
     local usable, lacking = C_Spell.IsSpellUsable(kick)
     if Secret(usable) or Secret(lacking) then return nil, "可用性受限" end
     if not usable or lacking then return nil, lacking and "能量不足" or "不可用" end
     local nearby = C_Spell.IsSpellInRange(kick, "target")
     if not Secret(nearby) and nearby == false then return nil, "距离过远" end
-    if not Ready(kick) then return nil, "冷却中或冷却受限" end
+    local ready, native = Ready(kick, kickLayer)
+    if not ready then return nil, "冷却中或冷却受限" end
     local urgent = not Secret(name) and (name:find("治疗", 1, true) or name:find("恐惧", 1, true)
         or name:find("Heal", 1, true) or name:find("Fear", 1, true))
-    return C_Spell.GetSpellTexture(1766), urgent
+    return C_Spell.GetSpellTexture(1766), urgent, native or (Secret(blocked) and "原生打断判定")
 end
 
 local RIPOSTE = 14251
@@ -217,8 +234,9 @@ local function Riposte()
     if not usable or lacking then return nil, lacking and "能量不足" or "不可用" end
     local nearby = C_Spell.IsSpellInRange(RIPOSTE, "target")
     if not Secret(nearby) and nearby == false then return nil, "距离过远" end
-    if not Ready(RIPOSTE) then return nil, "冷却中或冷却受限" end
-    return C_Spell.GetSpellTexture(RIPOSTE)
+    local ready, native = Ready(RIPOSTE, riposteLayer)
+    if not ready then return nil, "冷却中或冷却受限" end
+    return C_Spell.GetSpellTexture(RIPOSTE), nil, native
 end
 
 local function UpdateRiposte()
@@ -296,6 +314,9 @@ function ns.TestAlerts()
         print("请脱战并选中有姓名板的敌人。")
         return
     end
+    castLayer:SetAlpha(1)
+    kickLayer:SetAlpha(1)
+    riposteLayer:SetAlpha(1)
     previewUntil = GetTime() + 5
     Recommendation()
     print("还击、脚踢图标预览 5 秒")
@@ -324,14 +345,12 @@ panel:SetScript("OnHide", function()
     glow:Hide()
     if ticker then ticker:Cancel() end
     icon:Hide()
-    ns.nameRoot:SetAlpha(1)
-    ns.CompactPoisons(nil)
+    if ns.SetNameVisible then ns.SetNameVisible(true) end
 end)
 panel:SetScript("OnShow", function()
     Refresh()
     Relation()
-    ns.CompactPoisons(panel)
-    ns.nameRoot:SetAlpha(0)
+    if ns.SetNameVisible then ns.SetNameVisible(false) end
     ticker = C_Timer.NewTicker(.1, Recommendation)
     Recommendation()
 end)
