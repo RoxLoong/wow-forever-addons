@@ -1,0 +1,51 @@
+--- a/BagBrother/core/api/sorting.lua
++++ b/BagBrother/core/api/sorting.lua
+@@ -23 +23,2 @@
+-function Sort:Start(target)
++function Sort:Start(target, byPrice)
++	self.byPrice = byPrice
+@@ -88,0 +90 @@
++	self.byPrice = nil
+@@ -109 +111 @@
+-					local _, _,_, level, _,_,_, stack, equip, _, _, class, subclass = C.GetItemInfo(id)
++					local _, _,_, level, _,_,_, stack, equip, _, price, class, subclass = C.GetItemInfo(id)
+@@ -110,0 +113,3 @@
++					if self.byPrice then
++						item.vendorTotal = (item.hasNoValue and 0 or price or 0) * count
++					end
+@@ -172 +177 @@
+-	sort(order, self.ItemRule)
++	sort(order, self.byPrice and self.PriceRule or self.ItemRule)
+@@ -255,0 +261,7 @@
++end
++
++function Sort.PriceRule(left, right)
++	if left.vendorTotal == right.vendorTotal then
++		return Sort.ItemRule(left, right)
++	end
++	return left.vendorTotal > right.vendorTotal
+--- a/Bagnon/src/frame.lua
++++ b/Bagnon/src/frame.lua
+@@ -91,0 +92,22 @@
++	if self.id == 'inventory' then
++		if not self.PriceButton then
++			local button = CreateFrame('Button', nil, self)
++			button:SetSize(20, 20)
++			button:SetNormalTexture('Interface\\Icons\\INV_Misc_Coin_01')
++			button:SetHighlightTexture('Interface\\Buttons\\ButtonHilight-Square', 'ADD')
++			button:SetScript('OnEnter', function()
++				GameTooltip:SetOwner(button, 'ANCHOR_RIGHT')
++				GameTooltip:SetText('价格排序')
++				GameTooltip:AddLine('按每格卖店总价从高到低整理')
++				GameTooltip:Show()
++			end)
++			button:SetScript('OnLeave', function() GameTooltip:Hide() end)
++			button:SetScript('OnClick', function()
++				if not self:IsCached() and not Addon.Sorting.target then
++					Addon.Sorting:Start(self, true)
++				end
++			end)
++			self.PriceButton = button
++		end
++		tinsert(self.menu, self.PriceButton)
++	end

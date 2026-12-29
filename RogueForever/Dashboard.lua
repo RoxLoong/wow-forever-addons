@@ -8,24 +8,32 @@ local function Label(parent, size)
     return label
 end
 
-local health, energy, victim = Label(), Label(), Label()
+local TEXT_Y = 1 -- 补偿数字字形偏低，图标保持在行中心。
+local health, energy, victim = Label(), Label(), Label(panel, 14)
+local victimBg = panel:CreateTexture(nil, "BACKGROUND")
+victimBg:SetPoint("TOPLEFT", victim, "TOPLEFT", -3, 2)
+victimBg:SetPoint("BOTTOMRIGHT", victim, "BOTTOMRIGHT", 3, -2)
 health:SetTextColor(.45, 1, .35)
 energy:SetTextColor(1, .84, .05)
 
 local function Relation()
     victim:Hide()
+    victimBg:Hide()
     local same = UnitIsUnit("player", "targettarget")
     if issecretvalue and issecretvalue(same) then return end
     if same then
         victim:SetText("→ 你")
-        victim:SetTextColor(1, .22, .15)
+        victim:SetTextColor(1, .86, .55)
+        victimBg:SetColorTexture(.5, .025, .02, .95)
     else
         local name = UnitName("targettarget")
         if (issecretvalue and issecretvalue(name)) or not name then return end
         victim:SetFormattedText("→ %s", name)
         victim:SetTextColor(.9, .92, 1)
+        victimBg:SetColorTexture(.04, .04, .06, .9)
     end
     victim:Show()
+    victimBg:Show()
 end
 
 local function Refresh(_, event)
@@ -104,16 +112,23 @@ local castLayer = AlertLayer(panel)
 local kickLayer = AlertLayer(castLayer)
 local riposteIcon = riposteLayer:CreateTexture(nil, "OVERLAY")
 riposteIcon:SetSize(24, 24)
-riposteIcon:SetPoint("LEFT", icon, "RIGHT", 7, 0)
 riposteIcon:SetTexCoord(.07, .93, .07, .93)
 local gold = riposteLayer:CreateTexture(nil, "ARTWORK")
 gold:SetPoint("TOPLEFT", riposteIcon, "TOPLEFT", -2, 2)
 gold:SetPoint("BOTTOMRIGHT", riposteIcon, "BOTTOMRIGHT", 2, -2)
 gold:SetColorTexture(1, .72, .05, 1)
-local riposteKey = Label(riposteLayer, 15)
+local riposteCooldown = CreateFrame("Cooldown", nil, riposteLayer, "CooldownFrameTemplate")
+riposteCooldown:SetAllPoints(riposteIcon)
+riposteCooldown:SetHideCountdownNumbers(true)
+riposteCooldown:SetDrawEdge(true)
+riposteCooldown:SetSwipeColor(0, 0, 0, .75)
+local riposteKeyLayer = AlertLayer(riposteLayer)
+riposteKeyLayer:SetFrameLevel(riposteCooldown:GetFrameLevel() + 1)
+local riposteKey = Label(riposteKeyLayer, 15)
 riposteKey:SetPoint("CENTER", riposteIcon, "CENTER")
 riposteKey:SetTextColor(1, .88, .42)
 local function HideRiposte()
+    riposteCooldown:Clear()
     riposteIcon:Hide()
     gold:Hide()
     riposteKey:Hide()
@@ -121,7 +136,25 @@ end
 HideRiposte()
 local kickIcon = kickLayer:CreateTexture(nil, "OVERLAY")
 kickIcon:SetSize(24, 24)
-kickIcon:SetPoint("LEFT", icon, "RIGHT", 38, 0)
+local firstAlert
+local function LayoutAlerts()
+    local first
+    if kickIcon:IsShown() and riposteIcon:IsShown() then
+        first = firstAlert or kickIcon
+    elseif kickIcon:IsShown() then
+        first = kickIcon
+    elseif riposteIcon:IsShown() then
+        first = riposteIcon
+    end
+    if first == firstAlert then return end
+    firstAlert = first
+    if not first then return end
+    local second = first == kickIcon and riposteIcon or kickIcon
+    first:ClearAllPoints()
+    second:ClearAllPoints()
+    first:SetPoint("LEFT", icon, "RIGHT", 7, 0)
+    second:SetPoint("LEFT", first, "RIGHT", 7, 0)
+end
 kickIcon:SetTexCoord(.07, .93, .07, .93)
 local kickKey = Label(kickLayer, 15)
 kickKey:SetPoint("CENTER", kickIcon, "CENTER")
@@ -143,7 +176,7 @@ local heart = panel:CreateTexture(nil, "ARTWORK")
 heart:SetTexture("Interface\\AddOns\\RogueForever\\RubyHeart.tga")
 heart:SetSize(18, 18)
 heart:SetPoint("LEFT", panel, "LEFT", -3, 0)
-health:SetPoint("LEFT", heart, "RIGHT", 2, 0)
+health:SetPoint("LEFT", heart, "RIGHT", 2, TEXT_Y)
 glow:SetPoint("TOPLEFT", kickIcon, "TOPLEFT", -3, 3)
 glow:SetPoint("BOTTOMRIGHT", kickIcon, "BOTTOMRIGHT", 3, -3)
 kickIcon:Hide()
@@ -226,16 +259,30 @@ end
 
 local RIPOSTE = 14251
 local function Riposte()
-    if previewUntil then return C_Spell.GetSpellTexture(RIPOSTE) end
+    if previewUntil then
+        riposteCooldown:Clear()
+        return C_Spell.GetSpellTexture(RIPOSTE)
+    end
     if not IsSpellKnown(RIPOSTE) then return nil, "未识别已学技能 14251" end
     local usable, lacking = C_Spell.IsSpellUsable(RIPOSTE)
     if Secret(usable) or Secret(lacking) then return nil, "可用性受限" end
     if not usable or lacking then return nil, lacking and "能量不足" or "不可用" end
     local nearby = C_Spell.IsSpellInRange(RIPOSTE, "target")
     if not Secret(nearby) and nearby == false then return nil, "距离过远" end
-    local ready, native = Ready(RIPOSTE, riposteLayer)
-    if not ready then return nil, "冷却中或冷却受限" end
-    return C_Spell.GetSpellTexture(RIPOSTE), nil, native
+    if C_Spell.GetSpellCooldownDuration and riposteCooldown.SetCooldownFromDurationObject then
+        local duration = C_Spell.GetSpellCooldownDuration(RIPOSTE, true)
+        if duration then
+            riposteCooldown:SetCooldownFromDurationObject(duration)
+            return C_Spell.GetSpellTexture(RIPOSTE)
+        end
+    end
+    local cooldown = C_Spell.GetSpellCooldown(RIPOSTE)
+    if cooldown then
+        riposteCooldown:SetCooldown(cooldown.startTime, cooldown.duration, cooldown.modRate or 1)
+    else
+        riposteCooldown:Clear()
+    end
+    return C_Spell.GetSpellTexture(RIPOSTE)
 end
 
 local function UpdateRiposte()
@@ -312,6 +359,7 @@ local function Recommendation()
         kickIcon:Hide()
         kickKey:Hide()
     end
+    LayoutAlerts()
     local spell = engine and engine.rotationEnabled and engine.Spell
     local adjusted, replacement = pcall(AvoidOverflow, spell)
     if adjusted then spell = replacement end
@@ -356,6 +404,7 @@ castEvents:SetScript("OnEvent", function()
 end)
 
 panel:SetScript("OnHide", function()
+    firstAlert = nil
     previewUntil = nil
     kickIcon:Hide()
     kickKey:Hide()
@@ -386,19 +435,14 @@ function ns.AttachDashboard(row, unitFrame, bar, gap, rowHeight)
     local previous = health
     for index, pip in ipairs(row.pips) do
         pip:ClearAllPoints()
-        pip:SetPoint("LEFT", previous, "RIGHT", index == 1 and 4 or 1, 0)
+        pip:SetPoint("LEFT", previous, "RIGHT", index == 1 and 4 or 1, index == 1 and -TEXT_Y or 0)
         previous = pip
     end
     energy:ClearAllPoints()
-    energy:SetPoint("LEFT", previous, "RIGHT", 4, 0)
+    energy:SetPoint("LEFT", previous, "RIGHT", 4, TEXT_Y)
     icon:ClearAllPoints()
-    icon:SetPoint("LEFT", energy, "RIGHT", 8, 0)
+    icon:SetPoint("LEFT", energy, "RIGHT", 8, -TEXT_Y)
     victim:ClearAllPoints()
-    local name = unitFrame.name or unitFrame.Name
-    if type(name) == "table" and name.GetFont then
-        victim:SetPoint("LEFT", name, "RIGHT", 4, 0)
-    else
-        victim:SetPoint("BOTTOMLEFT", bar, "TOPRIGHT", 4, 1)
-    end
+    victim:SetPoint("LEFT", bar, "RIGHT", 32, 0)
     panel:Show()
 end
