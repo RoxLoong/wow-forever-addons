@@ -12,7 +12,7 @@ local ROW_H = 14
 local SPACING = 1
 local GAP = 5
 local MEDIA = "Interface\\AddOns\\RogueForever\\"
-local CAST_SHIFT = ROW_H + GAP   -- 施法条下移让位的距离
+local CAST_SHIFT = 18 + GAP
 
 local row, currentPlate
 -- 当前被我们下移过的施法条（换目标/无目标时恢复）
@@ -225,16 +225,6 @@ local function BuildRow()
         pip.bg:SetTexture(MEDIA .. "Socket.tga")
         f.pips[i] = pip
     end
-    -- 仅在连击点行可见时刷新；增益读取失败不能影响原有连击点。
-    local elapsed = 0
-    f:SetScript("OnUpdate", function(parent, delta)
-        elapsed = elapsed + delta
-        if elapsed < 0.1 then return end
-        elapsed = 0
-        local ok, visible = pcall(RefreshSlice, parent)
-        if not ok then LogErr("切割", visible) end
-        if parent.slice and not (ok and visible) then parent.slice:Hide() end
-    end)
     f:Hide()
     row = f
     return f
@@ -310,9 +300,8 @@ local function LayoutRow(plate)
         r:ClearAllPoints()
         pcall(function() r:SetParent(plate) end)
         pcall(function() r:SetFrameLevel(hp:GetFrameLevel() + 2) end)
-        -- 放到血条正下方：行顶 = 血条底 - GAP
         r:SetPoint("TOP", hp, "BOTTOM", 0, -GAP)
-        if ns and ns.AttachDashboard then ns.AttachDashboard(r, uf, hp) end
+        if ns and ns.AttachDashboard then ns.AttachDashboard(r, uf, hp, GAP, 18) end
 
         -- 施法条整体下移，给连击点行让位（换 plate 时先恢复上一块的施法条）
         local cb = FindCastBar(uf)
@@ -495,6 +484,7 @@ end
 
 -- 调试：/rf probe —— 逐段 pcall，任何一步出错都会把错误打出来
 function RogueForever_Probe()
+    if ns and ns.ProbeEngine then ns.ProbeEngine() end
     local function Say(...) print(...) end
     local function Describe(value)
         if issecretvalue and issecretvalue(value) then return "<secret>" end

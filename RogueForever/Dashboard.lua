@@ -9,9 +9,7 @@ local function Label(parent, size)
 end
 
 local health, energy, victim = Label(), Label(), Label()
-health:SetPoint("RIGHT", panel, "LEFT", -5, 0)
 health:SetTextColor(.45, 1, .35)
-energy:SetPoint("LEFT", panel, "RIGHT", 5, 0)
 energy:SetTextColor(1, .84, .05)
 
 local function Relation()
@@ -144,7 +142,8 @@ local glow = kickLayer:CreateTexture(nil, "ARTWORK")
 local heart = panel:CreateTexture(nil, "ARTWORK")
 heart:SetTexture("Interface\\AddOns\\RogueForever\\RubyHeart.tga")
 heart:SetSize(18, 18)
-heart:SetPoint("RIGHT", health, "LEFT", -2, 0)
+heart:SetPoint("LEFT", panel, "LEFT", -3, 0)
+health:SetPoint("LEFT", heart, "RIGHT", 2, 0)
 glow:SetPoint("TOPLEFT", kickIcon, "TOPLEFT", -3, 3)
 glow:SetPoint("BOTTOMRIGHT", kickIcon, "BOTTOMRIGHT", 3, -3)
 kickIcon:Hide()
@@ -255,19 +254,39 @@ local function UpdateRiposte()
     return true
 end
 
+-- 只有满能量的刺击需要替换，读取受限时保留原始推荐。
 local function AvoidOverflow(spell)
-    if Secret(spell) or spell ~= 1329549 then return spell end
-    local energy = UnitPower("player", Enum.PowerType.Energy)
+    if Secret(spell) or type(spell) ~= "number" or spell <= 0 then return spell end
+    local name = C_Spell.GetSpellName(spell)
+    if spell ~= 1329549 and (Secret(name) or name ~= "刺击") then return spell end
+    local current = UnitPower("player", Enum.PowerType.Energy)
     local maximum = UnitPowerMax("player", Enum.PowerType.Energy)
-    if Secret(energy) or Secret(maximum) or not energy or not maximum or maximum <= 0 then return spell end
-    local gain = UnitLevel("player") >= 44 and 25 or 15
-    if maximum - energy >= gain then return spell end
-    local usable, lacking = C_Spell.IsSpellUsable(1752)
-    if Secret(usable) or Secret(lacking) or not usable or lacking then return spell end
-    return 1752
+    if Secret(current) or Secret(maximum) or not current or not maximum or maximum <= 0 then return spell end
+    if current >= maximum and IsSpellKnown(1752) then return 1752 end
+    return spell
+end
+
+local lastEngineState
+local function EngineState(engine)
+    if not engine then return "未加载" end
+    if not engine.NextSpell then return "未绑定职业循环" end
+    if not engine.rotationEnabled then return "循环未启动" end
+    if Secret(engine.Spell) then return "推荐受限" end
+    if type(engine.Spell) ~= "number" or engine.Spell <= 0 then return "暂无推荐" end
+    return "已输出推荐"
+end
+
+function ns.ProbeEngine()
+    print("MaxDps：" .. EngineState(_G.MaxDps), "推荐图标可见：", tostring(icon:IsVisible()))
 end
 
 local function Recommendation()
+    local engine = _G.MaxDps
+    local state = EngineState(engine)
+    if state ~= lastEngineState and RogueForever_Log then
+        RogueForever_Log("debug", "MaxDps：" .. state)
+        lastEngineState = state
+    end
     if previewUntil and (InCombatLockdown() or GetTime() >= previewUntil) then previewUntil = nil end
     local ready = UpdateRiposte()
     local ok, kickTexture, urgent = CheckAlert("脚踢", Kick)
@@ -293,8 +312,9 @@ local function Recommendation()
         kickIcon:Hide()
         kickKey:Hide()
     end
-    local engine = _G.MaxDps
-    local spell = engine and engine.rotationEnabled and AvoidOverflow(engine.Spell)
+    local spell = engine and engine.rotationEnabled and engine.Spell
+    local adjusted, replacement = pcall(AvoidOverflow, spell)
+    if adjusted then spell = replacement end
     if not Secret(spell) and type(spell) == "number" and spell > 0
         and not (ready and spell == RIPOSTE) and not (ok and kickTexture and spell == 1766) then
         local texture = C_Spell.GetSpellTexture(spell)
@@ -345,24 +365,34 @@ panel:SetScript("OnHide", function()
     glow:Hide()
     if ticker then ticker:Cancel() end
     icon:Hide()
-    if ns.SetNameVisible then ns.SetNameVisible(true) end
 end)
 panel:SetScript("OnShow", function()
     Refresh()
     Relation()
-    if ns.SetNameVisible then ns.SetNameVisible(false) end
     ticker = C_Timer.NewTicker(.1, Recommendation)
     Recommendation()
 end)
 
-function ns.AttachDashboard(row, unitFrame, bar)
+function ns.AttachDashboard(row, unitFrame, bar, gap, rowHeight)
     panel:Hide()
     local dead = UnitIsDeadOrGhost("target")
     if UnitIsDeadOrGhost("player") or (not (issecretvalue and issecretvalue(dead)) and dead) then return end
     panel:SetParent(row)
-    panel:SetAllPoints(row)
+    -- 从血条左端依次排布，百分比变宽时后续元素自动右移。
+    panel:ClearAllPoints()
+    panel:SetPoint("TOPLEFT",bar,"BOTTOMLEFT",0,-gap)
+    panel:SetPoint("TOPRIGHT",bar,"BOTTOMRIGHT",0,-gap)
+    panel:SetHeight(rowHeight)
+    local previous = health
+    for index, pip in ipairs(row.pips) do
+        pip:ClearAllPoints()
+        pip:SetPoint("LEFT", previous, "RIGHT", index == 1 and 4 or 1, 0)
+        previous = pip
+    end
+    energy:ClearAllPoints()
+    energy:SetPoint("LEFT", previous, "RIGHT", 4, 0)
     icon:ClearAllPoints()
-    icon:SetPoint("LEFT", panel, "RIGHT", 59, 0)
+    icon:SetPoint("LEFT", energy, "RIGHT", 8, 0)
     victim:ClearAllPoints()
     local name = unitFrame.name or unitFrame.Name
     if type(name) == "table" and name.GetFont then

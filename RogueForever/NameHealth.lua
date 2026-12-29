@@ -90,10 +90,11 @@ local function Bind()
     local original = C_CVar.GetCVar("UnitNameOwn")
     if not original then return end
     if original ~= "0" then
-        if InCombatLockdown() then return end
-        RogueForeverDB.originalOwnName = original
-        C_CVar.SetCVar("UnitNameOwn", "0")
-        if C_CVar.GetCVar("UnitNameOwn") ~= "0" then return end
+        -- 自定义姓名不应依赖 CVar 是否能在战斗中修改；战斗内只延后隐藏系统姓名。
+        if not InCombatLockdown() then
+            RogueForeverDB.originalOwnName = original
+            C_CVar.SetCVar("UnitNameOwn", "0")
+        end
     end
     root:Show()
     animation:Play()
@@ -159,6 +160,7 @@ function ns.PositionName(horizontal, vertical)
 end
 
 root:RegisterEvent("PLAYER_LOGOUT")
+root:RegisterEvent("PLAYER_LOGIN")
 root:RegisterEvent("PLAYER_REGEN_ENABLED")
 root:RegisterUnitEvent("UNIT_HEALTH", "player")
 root:RegisterUnitEvent("UNIT_MAXHEALTH", "player")
@@ -172,4 +174,17 @@ root:SetScript("OnEvent", function(_, event)
         StopTest()
     end
     Refresh()
+end)
+
+-- 某些客户端在 PLAYER_LOGIN 时还未准备好玩家姓名；用低频重试补上初始化窗口，
+-- 仅在姓名尚未显示时执行，不影响战斗中的血量刷新。
+local retry = 0
+root:SetScript("OnUpdate", function(_, elapsed)
+    if root:IsShown() then return end
+    retry = retry + elapsed
+    if retry < 0.5 then return end
+    retry = 0
+    if not UnitIsDeadOrGhost("player") and RogueForeverDB.nameHealth ~= false then
+        Refresh()
+    end
 end)
