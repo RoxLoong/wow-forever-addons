@@ -15,6 +15,8 @@ victimBg:SetPoint("TOPLEFT", victim, "TOPLEFT", -3, 2)
 victimBg:SetPoint("BOTTOMRIGHT", victim, "BOTTOMRIGHT", 3, -2)
 health:SetTextColor(.45, 1, .35)
 energy:SetTextColor(1, .84, .05)
+energy:SetWidth(26)
+energy:SetJustifyH("CENTER")
 
 local function Relation()
     victim:Hide()
