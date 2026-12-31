@@ -61,17 +61,34 @@ local function WhichFor(unit)
     return nil   -- 敌对等 → 不处理
 end
 
--- 打开某单位的暴雪单位菜单
-local function OpenUnitMenu(unit)
+-- 鼠标移入菜单后悬停单位会变化，优先绑定同一玩家的稳定单位标识。
+local function PlayerID(unit)
+    local guid = UnitGUID(unit)
+    if issecretvalue and issecretvalue(guid) then return nil end
+    return guid
+end
+
+local function OpenUnitMenu(guid)
     if type(UnitPopup_OpenMenu) ~= "function" then
         Log("error", "WorldMenu: UnitPopup_OpenMenu 不存在")
         return
     end
+    local unit = "mouseover"
+    if PlayerID("target") == guid then
+        unit = "target"
+    elseif UnitTokenFromGUID then
+        local token = UnitTokenFromGUID(guid)
+        if token and PlayerID(token) == guid then unit = token end
+    end
     local which = WhichFor(unit)
     if not which then return end
+    local name, server = UnitFullName(unit)
+    if not name then return end
     local contextData = {
         unit = unit,
-        name = UnitName(unit),
+        name = name,
+        server = server,
+        guid = guid,
         ownerFrame = UIParent,
     }
     local ok, err = pcall(UnitPopup_OpenMenu, which, contextData)
@@ -97,7 +114,8 @@ local function OnMouseDown(_, button)
     if not okE or exists ~= true then return end
     if not IsFriendlyPlayerUnit(unit) then return end
     local x, y = CursorPos()
-    pendingDown = { x = x, y = y, unit = unit }
+    local guid = PlayerID(unit)
+    if guid then pendingDown = { x = x, y = y, guid = guid } end
 end
 
 local function OnMouseUp(_, button)
@@ -118,7 +136,7 @@ local function OnMouseUp(_, button)
     if not IsFriendlyPlayerUnit("mouseover") then return end
     if not OverWorld() then return end
     Log("debug", "WorldMenu up: triggering menu")
-    OpenUnitMenu("mouseover")
+    if PlayerID("mouseover") == down.guid then OpenUnitMenu(down.guid) end
 end
 
 -- ---------------------------------------------------------------------------
